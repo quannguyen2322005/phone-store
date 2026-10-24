@@ -57,11 +57,36 @@ Tuỳ chọn: chạy API riêng bằng `npm run dev`, rồi mở `frontend/` b�
 
 ## Cấu trúc mã nguồn và kiểm tra chất lượng
 
-- `frontend/src/App.jsx`: route, layout chung và trạng thái cart/toast.
-- `frontend/src/components/`: header, footer, giỏ hàng, hero, thẻ và ảnh sản phẩm, icon.
-- `frontend/src/pages/`: trang danh sách, chi tiết, giới thiệu, đăng nhập/đăng ký, tra cứu đơn và Admin.
-- `frontend/src/hooks/`: hook giỏ hàng và số lượng trên header; `frontend/src/lib/`: đọc localStorage, đường dẫn ảnh và dữ liệu dùng chung.
-- `backend/src/routes/`: các API Express; `backend/test/api.test.js`: kiểm thử API và kho hàng.
+```text
+backend/
+├── server.js                 # khởi động API
+├── start-local.ps1           # build frontend và chạy server local trên Windows
+├── src/
+│   ├── app.js                # middleware và mount routes
+│   ├── config/               # env và kết nối MongoDB
+│   ├── routes/               # khai báo endpoint
+│   ├── controllers/          # nhận request, trả response
+│   ├── services/             # nghiệp vụ sản phẩm, đơn, auth, admin
+│   ├── models/               # schema Mongoose
+│   ├── middleware/           # auth, validate, rate limit, lỗi
+│   └── utils/                # async handler và HTTP error
+└── test/                     # kiểm thử API bằng node:test
+
+frontend/src/
+├── main.jsx                  # entrypoint React
+├── app/App.jsx               # routes và orchestration cấp ứng dụng
+├── customer/                 # pages và components của cửa hàng
+├── admin/                    # trang, components, hook và dữ liệu Admin
+├── services/api.js           # tập trung lời gọi API
+├── context/AuthContext.jsx   # phiên đăng nhập và bảo vệ route
+├── hooks/                    # cart, catalog, cart count
+├── utils/                    # cart storage, format, ảnh, dữ liệu
+└── test/                     # Vitest và Testing Library
+```
+
+CSS cửa hàng nằm tại `frontend/css/styles.css`. ESLint và Prettier được cấu hình riêng trong mỗi package; không cần cài thêm thư viện để chạy chúng.
+
+Quy ước: backend tách route → controller → service → model; frontend gom lời gọi HTTP trong `frontend/src/services/api.js`, tách UI theo khu vực khách/Admin, và dùng hooks/utils cho logic dùng lại. Tên code dùng tiếng Anh, nội dung hiển thị dùng tiếng Việt. Không đưa secret vào source hoặc commit file `.env`.
 
 Chạy công cụ chất lượng từ từng package:
 

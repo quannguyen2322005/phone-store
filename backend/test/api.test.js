@@ -161,3 +161,32 @@ test("hủy đơn hoàn kho đúng một lần", async () => {
   assert.equal(updatedProduct.stock, 5);
   assert.equal(updatedProduct.variants.id(variantId).stock, 5);
 });
+
+test("public product listing and detail", async () => {
+  const listing = await send("/api/products?brand=APPLE");
+  assert.equal(listing.response.status, 200);
+  assert.equal(listing.data.pagination.total, 1);
+  assert.equal(String(listing.data.products[0]._id), String(product._id));
+
+  const detail = await send("/api/products/" + product._id);
+  assert.equal(detail.response.status, 200);
+  assert.equal(detail.data.product.brand, "APPLE");
+  assert.equal(detail.data.product.stock, 5);
+});
+
+test("admin-only product creation", async () => {
+  const payload = {
+    name: "New test product",
+    brand: "SAMSUNG",
+    variants: [{ storage: "256GB", color: "Black", price: 8000000, originalPrice: 9000000, stock: 3 }],
+  };
+
+  const customerAttempt = await send("/api/products", { method: "POST", token: customerToken, body: payload });
+  assert.equal(customerAttempt.response.status, 403);
+
+  const adminCreation = await send("/api/products", { method: "POST", token: adminToken, body: payload });
+  assert.equal(adminCreation.response.status, 201);
+  assert.equal(adminCreation.data.product.name, payload.name);
+  assert.equal(adminCreation.data.product.stock, 3);
+  assert.equal(adminCreation.data.product.salePrice, 8000000);
+});
