@@ -1,0 +1,248 @@
+const crypto = require("crypto");
+const mongoose = require("mongoose");
+const Product = require("../models/Product");
+const Order = require("../models/Order");
+const { httpError } = require("../utils/httpError");
+
+const STATUSES = ["pending", "shipping", "completed", "cancelled"];
+const ORDER_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const ORDER_CODE_LENGTH = 8;
+const ORDER_CODE_ATTEMPTS = 5;
+
+function generateOrderCode() {
+  return Array.from({ length: ORDER_CODE_LENGTH }, () =>
+    ORDER_CODE_ALPHABET[crypto.randomInt(ORDER_CODE_ALPHABET.length)]).join("");
+}
+
+async function createOrderWithCode(orderData) {
+  for (let attempt = 0; attempt < ORDER_CODE_ATTEMPTS; attempt += 1) {
+    try {
+      return await Order.create({ ...orderData, code: generateOrderCode() });
+    } catch (error) {
+      const codeCollision = error.code === 11000 && (error.keyPattern?.code || error.keyValue?.code);
+      if (!codeCollision || attempt === ORDER_CODE_ATTEMPTS - 1) throw error;
+    }
+  }
+  throw new Error("Không thể tạo mã đơn hàng.");
+}
+
+async function createOrder(body) {
+  const { customer, items, deliveryMethod, paymentMethod, note } = body;
+  const customerName = typeof customer?.name === "string" ? customer.name.trim() : "";
+  const customerPhone = typeof customer?.phone === "string" ? customer.phone.trim() : "";
+  const customerEmail = typeof customer?.email === "string" ? customer.email.trim() : "";
+  const customerAddress = typeof customer?.address === "string" ? customer.address.trim() : "";
+  const phoneDigits = customerPhone.replace(/\D/g, "").length;
+  if (!customerName || customerName.length > 100 || !/^[+()\d\s.-]{8,20}$/.test(customerPhone)
+      || phoneDigits < 8 || phoneDigits > 15) {
+    throw httpError(400, "Vui lòng nhập họ tên và số điện thoại hợp lệ.");
+  }
+  if ((customer?.email != null && typeof customer.email !== "string") || customerEmail.length > 254
+      || (customer?.address != null && typeof customer.address !== "string") || customerAddress.length > 300) {
+    throw httpError(400, "Email hoặc địa chỉ nhận hàng không hợp lệ.");
+  }
+  if (!["delivery", "pickup"].includes(deliveryMethod) || !["COD", "QR"].includes(paymentMethod)) {
+    throw httpError(400, "Phương thức nhận hàng hoặc thanh toán không hợp lệ.");
+  }
+  if (deliveryMethod === "delivery" && !customerAddress) {
+    throw httpError(400, "Vui lòng nhập địa chỉ nhận hàng.");
+  }
+  if (!Array.isArray(items) || items.length === 0 || items.length > 30) {
+    throw httpError(400, "Giỏ hàng không hợp lệ.");
+  }
+
+  const requested = new Map();
+  for (const item of items) {
+    if (!item || typeof item !== "object") throw httpError(400, "Thông tin sản phẩm trong giỏ hàng không hợp lệ.");
+    if (!mongoose.isValidObjectId(item.productId) || !mongoose.isValidObjectId(item.variantId)) {
+      throw httpError(400, "Sản phẩm hoặc phiên bản không hợp lệ.");
+    }
+    const quantity = Number(item.quantity);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+      throw httpError(400, "Số lượng mỗi phiên bản phải từ 1 đến 10.");
+    }
+    const key = `${item.productId}:${item.variantId}`;
+    requested.set(key, (requested.get(key) || 0) + quantity);
+  }
+  for (const quantity of requested.values()) {
+    if (quantity > 10) throw httpError(400, "Tổng số lượng mỗi phiên bản không được vượt quá 10.");
+  }
+
+  const reserved = [];
+  const orderItems = [];
+  try {
+    for (const [key, quantity] of requested) {
+      const [productId, variantId] = key.split(":");
+      const product = await Product.findOneAndUpdate(
+        { _id: productId, stock: { $gte: quantity }, variants: { $elemMatch: { _id: variantId, stock: { $gte: quantity } } } },
+        { $inc: { stock: -quantity, "variants.$.stock": -quantity } },
+        { new: true },
+      );
+      if (!product) throw httpError(409, "Một sản phẩm vừa hết hàng hoặc không đủ số lượng. Vui lòng tải lại giỏ hàng.");
+      reserved.push({ productId, variantId, quantity });
+      const variant = product.variants.id(variantId);
+      orderItems.push({
+        product: product._id,
+        productName: product.name,
+        image: variant.image || product.images[0] || "",
+        variantId: variant._id,
+        storage: variant.storage,
+        color: variant.color,
+        price: variant.price,
+        quantity,
+      });
+    }
+    const subtotal = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const order = await createOrderWithCode({
+      customer: { name: customerName, phone: customerPhone, email: customerEmail, address: customerAddress },
+      items: orderItems,
+      subtotal,
+      total: subtotal,
+      deliveryMethod,
+      paymentMethod,
+      note: typeof note === "string" ? note.trim().slice(0, 500) : "",
+    });
+    return { message: "Đặt hàng thành công.", order };
+  } catch (error) {
+    await Promise.all(reserved.map(({ productId, variantId, quantity }) =>
+      Product.updateOne(
+        { _id: productId, "variants._id": variantId },
+        { $inc: { stock: quantity, "variants.$.stock": quantity } },
+      )));
+    throw error;
+  }
+}
+
+async function lookupOrder(query) {
+  const { code, phone } = query;
+  if (typeof code !== "string" || typeof phone !== "string") {
+    throw httpError(400, "Vui lòng nhập mã đơn và số điện thoại.");
+  }
+  const normalizedCode = code.trim().toUpperCase();
+  const phoneDigits = phone.replace(/\D/g, "");
+  if (!/^[A-Z0-9]{8}$/.test(normalizedCode) || phone.trim().length < 8 || phone.trim().length > 20
+      || phoneDigits.length < 8 || phoneDigits.length > 15) {
+    throw httpError(400, "Mã đơn hoặc số điện thoại không hợp lệ.");
+  }
+  const phonePattern = new RegExp(`^${phoneDigits.split("").join("\\D*")}$`);
+  const order = await Order.findOne({
+    $and: [
+      { "customer.phone": phonePattern },
+      { $or: [
+        { code: normalizedCode },
+        { $expr: { $eq: [{ $toUpper: { $substrCP: [{ $toString: "$_id" }, 16, 8] } }, normalizedCode] } },
+      ] },
+    ],
+  }).select("code createdAt status paymentStatus paymentMethod deliveryMethod items.productName items.storage items.color items.quantity items.price total customer.name customer.phone customer.address").lean();
+  if (!order) throw httpError(404, "Không tìm thấy đơn hàng với thông tin này.");
+
+  const maskText = (value) => value ? `${Array.from(value.trim())[0]}•••` : "";
+  return { order: {
+    code: order.code || String(order._id).slice(-8).toUpperCase(),
+    createdAt: order.createdAt,
+    status: order.status,
+    paymentStatus: order.paymentStatus,
+    paymentMethod: order.paymentMethod,
+    deliveryMethod: order.deliveryMethod,
+    items: order.items.map((item) => ({
+      name: item.productName, storage: item.storage, color: item.color, quantity: item.quantity, price: item.price,
+    })),
+    total: order.total,
+    customer: {
+      name: maskText(order.customer.name),
+      phone: `••••••${order.customer.phone.replace(/\D/g, "").slice(-3)}`,
+      address: maskText(order.customer.address),
+    },
+  } };
+}
+
+async function listOrders(query) {
+  const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
+  const limit = Math.min(100, Math.max(1, Number.parseInt(query.limit, 10) || 20));
+  const filter = {};
+  if (STATUSES.includes(query.status)) filter.status = query.status;
+  if (query.q !== undefined && typeof query.q !== "string") {
+    throw httpError(400, "Từ khóa tìm kiếm đơn hàng không hợp lệ.");
+  }
+  if (query.q?.length > 100) throw httpError(400, "Từ khóa tìm kiếm tối đa 100 ký tự.");
+  const search = query.q?.trim();
+  if (search) {
+    const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    filter.$or = [
+      { "customer.name": new RegExp(escapedSearch, "i") },
+      { "customer.phone": new RegExp(escapedSearch, "i") },
+    ];
+  }
+  const [orders, total] = await Promise.all([
+    Order.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
+    Order.countDocuments(filter),
+  ]);
+  return { orders, pagination: { page, limit, total, pages: Math.ceil(total / limit) } };
+}
+
+async function updatePaymentStatus(id, paymentStatus) {
+  if (!["unpaid", "paid"].includes(paymentStatus)) throw httpError(400, "Trạng thái thanh toán không hợp lệ.");
+  const order = await Order.findOneAndUpdate(
+    { _id: id, status: { $ne: "cancelled" } },
+    { $set: { paymentStatus } },
+    { new: true, runValidators: true },
+  );
+  if (order) return { order };
+  if (await Order.exists({ _id: id })) throw httpError(409, "Không thể đổi thanh toán cho đơn đã hủy.");
+  throw httpError(404, "Không tìm thấy đơn hàng.");
+}
+
+async function updateStatus(id, status) {
+  if (!STATUSES.includes(status)) throw httpError(400, "Trạng thái đơn hàng không hợp lệ.");
+  const order = await Order.findById(id);
+  if (!order) throw httpError(404, "Không tìm thấy đơn hàng.");
+  if (order.status === "cancelled" && status !== "cancelled") throw httpError(409, "Đơn đã hủy không thể mở lại.");
+  if (order.status === "completed" && status !== "completed") {
+    throw httpError(409, "Đơn đã hoàn thành không thể đổi trạng thái hoặc hoàn kho.");
+  }
+  if (order.status === status) return { order };
+
+  const previousStatus = order.status;
+  if (status === "cancelled") {
+    const productIds = [...new Set(order.items.map((item) => String(item.product)))];
+    const products = await Product.find({ _id: { $in: productIds } }).select("_id variants._id");
+    const productMap = new Map(products.map((product) => [String(product._id), product]));
+    const missingItem = order.items.find((item) => !productMap.get(String(item.product))?.variants.id(item.variantId));
+    if (missingItem) {
+      throw httpError(409, `Không thể hoàn kho cho sản phẩm ${missingItem.productName}; cần kiểm tra dữ liệu kho.`);
+    }
+  }
+
+  const claimed = await Order.findOneAndUpdate(
+    { _id: order._id, status: previousStatus },
+    { $set: { status } },
+    { new: false },
+  );
+  if (!claimed) throw httpError(409, "Đơn hàng vừa được cập nhật bởi người khác. Vui lòng tải lại danh sách.");
+
+  if (status === "cancelled") {
+    const restoredItems = [];
+    try {
+      for (const item of claimed.items) {
+        const restored = await Product.updateOne(
+          { _id: item.product, "variants._id": item.variantId },
+          { $inc: { stock: item.quantity, "variants.$.stock": item.quantity } },
+        );
+        if (!restored.matchedCount) {
+          throw httpError(409, `Không thể hoàn kho cho sản phẩm ${item.productName}; cần kiểm tra dữ liệu kho.`);
+        }
+        restoredItems.push(item);
+      }
+    } catch (error) {
+      await Promise.all(restoredItems.map((item) => Product.updateOne(
+        { _id: item.product, "variants._id": item.variantId },
+        { $inc: { stock: -item.quantity, "variants.$.stock": -item.quantity } },
+      )));
+      await Order.updateOne({ _id: order._id }, { $set: { status: previousStatus } });
+      throw error;
+    }
+  }
+  return { order: await Order.findById(order._id) };
+}
+
+module.exports = { createOrder, lookupOrder, listOrders, updatePaymentStatus, updateStatus };
