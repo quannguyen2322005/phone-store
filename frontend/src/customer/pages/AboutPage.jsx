@@ -1,6 +1,6 @@
 import SiteHeader from "../components/SiteHeader.jsx";
 import Footer from "../components/Footer.jsx";
-import { useCartCount } from "../hooks/useCartCount.js";
+import { useCartCount } from "../../hooks/useCartCount.js";
 
 export default function AboutPage({ onOpenCart }) {
   return <div className="about-page">

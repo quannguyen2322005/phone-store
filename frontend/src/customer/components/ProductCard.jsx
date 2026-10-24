@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { money } from "../format.js";
+import { money } from "../../utils/format.js";
 import ProductImage from "./ProductImage.jsx";
 import { HeartIcon } from "./icons.jsx";
 

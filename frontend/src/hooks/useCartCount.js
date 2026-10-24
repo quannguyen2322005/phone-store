@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { readSavedCart } from "../lib/cart.js";
+import { readSavedCart } from "../utils/cart.js";
 
 export function useCartCount() {
   const [count, setCount] = useState(() => readSavedCart().reduce((total, item) => total + item.quantity, 0));

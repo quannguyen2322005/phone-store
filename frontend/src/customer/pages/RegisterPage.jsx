@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { api } from "../api.js";
-import { useAuth } from "../auth.jsx";
+import { api } from "../../services/api.js";
+import { useAuth } from "../../context/AuthContext.jsx";
 
 export default function RegisterPage() {
   const [name, setName] = useState("");

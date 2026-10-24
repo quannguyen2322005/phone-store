@@ -1,20 +1,20 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { api } from "./api.js";
-import { ProtectedRoute } from "./auth.jsx";
-import LoginPage from "./pages/LoginPage.jsx";
-import RegisterPage from "./pages/RegisterPage.jsx";
-import OrderSuccessPage from "./pages/OrderSuccessPage.jsx";
-import OrderLookupPage from "./pages/OrderLookupPage.jsx";
-import StorePage from "./pages/StorePage.jsx";
-import ProductPage from "./pages/ProductPage.jsx";
-import AboutPage from "./pages/AboutPage.jsx";
-import NotFoundPage from "./pages/NotFoundPage.jsx";
-import CartDrawer from "./components/CartDrawer.jsx";
-import { useCart } from "./hooks/useCart.js";
+import { api } from "../services/api.js";
+import { ProtectedRoute } from "../context/AuthContext.jsx";
+import LoginPage from "../customer/pages/LoginPage.jsx";
+import RegisterPage from "../customer/pages/RegisterPage.jsx";
+import OrderSuccessPage from "../customer/pages/OrderSuccessPage.jsx";
+import OrderLookupPage from "../customer/pages/OrderLookupPage.jsx";
+import StorePage from "../customer/pages/StorePage.jsx";
+import ProductPage from "../customer/pages/ProductPage.jsx";
+import AboutPage from "../customer/pages/AboutPage.jsx";
+import NotFoundPage from "../customer/pages/NotFoundPage.jsx";
+import CartDrawer from "../customer/components/CartDrawer.jsx";
+import { useCart } from "../hooks/useCart.js";
 
 // Trang quản trị dùng Mantine nên tải riêng, khách mua hàng không phải tải phần này.
-const AdminPage = lazy(() => import("./pages/AdminPage.jsx"));
+const AdminPage = lazy(() => import("../admin/pages/AdminPage.jsx"));
 
 function App() {
   const [cartOpen, setCartOpen] = useState(window.location.hash === "#cart");

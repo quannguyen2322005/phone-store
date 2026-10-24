@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api } from "../api.js";
-import { money } from "../format.js";
+import { api } from "../../services/api.js";
+import { money } from "../../utils/format.js";
 import SiteHeader from "../components/SiteHeader.jsx";
 import Footer from "../components/Footer.jsx";
 import ProductCard from "../components/ProductCard.jsx";
 import ProductImage from "../components/ProductImage.jsx";
-import { useCartCount } from "../hooks/useCartCount.js";
+import { useCartCount } from "../../hooks/useCartCount.js";
 
 export default function ProductPage({ addToCart, onOpenCart }) {
   const { id } = useParams();

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { api } from "../api.js";
-import { CART_KEY, CART_VERSION, readSavedCart } from "../lib/cart.js";
-import { productImageSource } from "../lib/images.js";
+import { api } from "../services/api.js";
+import { CART_KEY, CART_VERSION, readSavedCart } from "../utils/cart.js";
+import { productImageSource } from "../utils/images.js";
 
 export function useCart(setToast, cartOpen) {
   const [cart, setCart] = useState(readSavedCart);

@@ -1,8 +1,8 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import App from "./App.jsx";
-import { AuthProvider } from "./auth.jsx";
+import App from "./app/App.jsx";
+import { AuthProvider } from "./context/AuthContext.jsx";
 import "../css/styles.css";
 
 const legacyPath = window.location.pathname;

@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { money } from "../format.js";
-import { readSavedCart, CART_KEY } from "../lib/cart.js";
-import { productImageSource, slugify } from "../lib/images.js";
-import CartDrawer from "../components/CartDrawer.jsx";
+import { money } from "../utils/format.js";
+import { readSavedCart, CART_KEY } from "../utils/cart.js";
+import { productImageSource, slugify } from "../utils/images.js";
+import CartDrawer from "../customer/components/CartDrawer.jsx";
 import { useCart } from "../hooks/useCart.js";
 
 vi.mock("../components/ProductImage.jsx", () => ({

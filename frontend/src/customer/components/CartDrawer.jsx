@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api } from "../api.js";
-import { money } from "../format.js";
+import { api } from "../../services/api.js";
+import { money } from "../../utils/format.js";
 import ProductImage from "./ProductImage.jsx";
 import { CloseIcon } from "./icons.jsx";
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../api.js";
-import { money } from "../format.js";
+import { api } from "../../services/api.js";
+import { money } from "../../utils/format.js";
 import ProductImage from "./ProductImage.jsx";
 import { ArrowIcon, ArrowPreviousIcon } from "./icons.jsx";
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { productImageSource } from "../lib/images.js";
+import { productImageSource } from "../../utils/images.js";
 
 export default function ProductImage({ name, alt, source, ...props }) {
   // Dữ liệu mẫu cũ còn URL Unsplash chung, có thể hiển thị nhầm mẫu điện thoại.

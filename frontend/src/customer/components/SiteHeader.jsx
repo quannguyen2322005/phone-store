@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { useAuth } from "../auth.jsx";
-import { BRANDS } from "../lib/store.js";
+import { useAuth } from "../../context/AuthContext.jsx";
+import { BRANDS } from "../../utils/store.js";
 import { CartIcon, SearchIcon, UserIcon } from "./icons.jsx";
 
 export default function SiteHeader({ cartCount, onOpenCart, searchValue = "" }) {

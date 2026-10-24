@@ -1,4 +1,4 @@
-import { getAuthToken } from "./authToken.js";
+import { getAuthToken } from "../utils/authToken.js";
 
 const isLocalhost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
 const defaultApiUrl = isLocalhost ? "/api" : "https://phone-store-5nz3.onrender.com/api";

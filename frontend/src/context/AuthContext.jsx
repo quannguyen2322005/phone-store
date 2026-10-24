@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { api } from "./api.js";
-import { clearAuthToken, getAuthToken, setAuthToken } from "./authToken.js";
+import { api } from "../services/api.js";
+import { clearAuthToken, getAuthToken, setAuthToken } from "../utils/authToken.js";
 
 const AuthContext = createContext(null);
 
