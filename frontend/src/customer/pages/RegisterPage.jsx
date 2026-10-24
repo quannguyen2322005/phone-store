@@ -35,5 +35,77 @@ export default function RegisterPage() {
     }
   }
 
-  return <main className="container page-shell"><section className="auth-card"><Link className="logo" to="/"><span className="logo-mark">QN</span>QN-Mobiles</Link><h1>Tạo tài khoản</h1><p>Đăng ký để mua sắm thuận tiện hơn.</p><form onSubmit={submit}><label>Họ và tên<input type="text" autoComplete="name" maxLength={100} required value={name} onChange={(event) => setName(event.target.value)} /></label><label>Email<input type="email" autoComplete="email" maxLength={254} required value={email} onChange={(event) => setEmail(event.target.value)} /></label><label>Mật khẩu<input type="password" autoComplete="new-password" minLength={8} maxLength={72} required value={password} onChange={(event) => setPassword(event.target.value)} /><small>Tối thiểu 8 ký tự.</small></label><label>Nhập lại mật khẩu<input type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label>{error && <div className="auth-error" role="alert">{error}</div>}<button className="button" type="submit" disabled={busy}>{busy ? "Đang tạo tài khoản..." : "Đăng ký"}</button></form><p className="auth-switch">Đã có tài khoản? <Link to="/login">Đăng nhập</Link></p><Link className="auth-back" to="/">Quay lại cửa hàng</Link></section></main>;
+  return (
+    <main className="container page-shell">
+      <section className="auth-card">
+        <Link className="logo" to="/">
+          <span className="logo-mark">QN</span>QN-Mobiles
+        </Link>
+        <h1>Tạo tài khoản</h1>
+        <p>Đăng ký để mua sắm thuận tiện hơn.</p>
+        <form onSubmit={submit}>
+          <label>
+            Họ và tên
+            <input
+              type="text"
+              autoComplete="name"
+              maxLength={100}
+              required
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </label>
+          <label>
+            Email
+            <input
+              type="email"
+              autoComplete="email"
+              maxLength={254}
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </label>
+          <label>
+            Mật khẩu
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={72}
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+            <small>Tối thiểu 8 ký tự.</small>
+          </label>
+          <label>
+            Nhập lại mật khẩu
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              required
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+            />
+          </label>
+          {error && (
+            <div className="auth-error" role="alert">
+              {error}
+            </div>
+          )}
+          <button className="button" type="submit" disabled={busy}>
+            {busy ? "Đang tạo tài khoản..." : "Đăng ký"}
+          </button>
+        </form>
+        <p className="auth-switch">
+          Đã có tài khoản? <Link to="/login">Đăng nhập</Link>
+        </p>
+        <Link className="auth-back" to="/">
+          Quay lại cửa hàng
+        </Link>
+      </section>
+    </main>
+  );
 }

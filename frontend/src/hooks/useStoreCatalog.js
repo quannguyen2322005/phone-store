@@ -18,7 +18,7 @@ export function useStoreCatalog({ setToast }) {
       minPrice: params.get("minPrice") || "",
       maxPrice: params.get("maxPrice") || "",
       search: params.get("search") || "",
-      sort: params.get("sort") || ""
+      sort: params.get("sort") || "",
     };
   }, [querySignature]);
   const [priceDraft, setPriceDraft] = useState({ minPrice: filters.minPrice, maxPrice: filters.maxPrice });
@@ -34,42 +34,58 @@ export function useStoreCatalog({ setToast }) {
   const previousUrlSearch = useRef(filters.search);
   const previousUrlPrice = useRef({ minPrice: filters.minPrice, maxPrice: filters.maxPrice });
   const [favorites, setFavorites] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("quannguyenmobile-favorites") || "[]"); }
-    catch (error) {
+    try {
+      return JSON.parse(localStorage.getItem("quannguyenmobile-favorites") || "[]");
+    } catch (error) {
       console.error("Không thể đọc danh sách yêu thích đã lưu:", error);
       return [];
     }
   });
 
-  const updateQuery = useCallback((updates, { replace = false, resetPage = true } = {}) => {
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current);
-      Object.entries(updates).forEach(([key, value]) => {
-        if (value === "" || value === null || value === undefined) next.delete(key);
-        else next.set(key, String(value));
-      });
-      if (resetPage && !Object.hasOwn(updates, "page")) next.delete("page");
-      return next;
-    }, { replace, preventScrollReset: true });
-  }, [setSearchParams]);
+  const updateQuery = useCallback(
+    (updates, { replace = false, resetPage = true } = {}) => {
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          Object.entries(updates).forEach(([key, value]) => {
+            if (value === "" || value === null || value === undefined) next.delete(key);
+            else next.set(key, String(value));
+          });
+          if (resetPage && !Object.hasOwn(updates, "page")) next.delete("page");
+          return next;
+        },
+        { replace, preventScrollReset: true },
+      );
+    },
+    [setSearchParams],
+  );
 
-  const updateFilter = useCallback((key, value) => {
-    updateQuery({ [key]: value });
-  }, [updateQuery]);
+  const updateFilter = useCallback(
+    (key, value) => {
+      updateQuery({ [key]: value });
+    },
+    [updateQuery],
+  );
 
-  const toggleFilter = useCallback((key, value, checked) => {
-    const selected = filters[key] ? filters[key].split(",").filter(Boolean) : [];
-    const updated = checked ? [...new Set([...selected, value])] : selected.filter((item) => item !== value);
-    updateFilter(key, updated.join(","));
-  }, [filters, updateFilter]);
+  const toggleFilter = useCallback(
+    (key, value, checked) => {
+      const selected = filters[key] ? filters[key].split(",").filter(Boolean) : [];
+      const updated = checked ? [...new Set([...selected, value])] : selected.filter((item) => item !== value);
+      updateFilter(key, updated.join(","));
+    },
+    [filters, updateFilter],
+  );
 
-  const applyPriceRange = useCallback((draft, options = {}) => {
-    const min = draft.minPrice.trim();
-    const max = draft.maxPrice.trim();
-    if (min && max && Number(min) > Number(max)) return;
-    if (min === filters.minPrice && max === filters.maxPrice) return;
-    updateQuery({ minPrice: min, maxPrice: max }, options);
-  }, [filters.maxPrice, filters.minPrice, updateQuery]);
+  const applyPriceRange = useCallback(
+    (draft, options = {}) => {
+      const min = draft.minPrice.trim();
+      const max = draft.maxPrice.trim();
+      if (min && max && Number(min) > Number(max)) return;
+      if (min === filters.minPrice && max === filters.maxPrice) return;
+      updateQuery({ minPrice: min, maxPrice: max }, options);
+    },
+    [filters.maxPrice, filters.minPrice, updateQuery],
+  );
 
   const clearFilters = useCallback(() => {
     setSearchInput("");
@@ -81,16 +97,23 @@ export function useStoreCatalog({ setToast }) {
     let active = true;
     setLoading(true);
     setLoadError("");
-    api.getProducts(filters)
+    api
+      .getProducts(filters)
       .then((result) => {
         if (!active) return;
         setProducts(result.products || []);
         setPagination(result.pagination || { total: 0, pages: 1 });
         setLoadError("");
       })
-      .catch((error) => { if (active) setLoadError(error.message); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+      .catch((error) => {
+        if (active) setLoadError(error.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [filters]);
 
   useEffect(() => {
@@ -106,7 +129,10 @@ export function useStoreCatalog({ setToast }) {
       previousUrlSearch.current = filters.search;
       setSearchInput(filters.search);
     }
-    if (previousUrlPrice.current.minPrice !== filters.minPrice || previousUrlPrice.current.maxPrice !== filters.maxPrice) {
+    if (
+      previousUrlPrice.current.minPrice !== filters.minPrice ||
+      previousUrlPrice.current.maxPrice !== filters.maxPrice
+    ) {
       previousUrlPrice.current = { minPrice: filters.minPrice, maxPrice: filters.maxPrice };
       setPriceDraft({ minPrice: filters.minPrice, maxPrice: filters.maxPrice });
     }
@@ -135,27 +161,81 @@ export function useStoreCatalog({ setToast }) {
     const updated = favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id];
     setFavorites(updated);
     localStorage.setItem("quannguyenmobile-favorites", JSON.stringify(updated));
-    setToast({ message: updated.includes(id) ? "Đã thêm vào danh sách yêu thích." : "Đã bỏ khỏi danh sách yêu thích." });
+    setToast({
+      message: updated.includes(id) ? "Đã thêm vào danh sách yêu thích." : "Đã bỏ khỏi danh sách yêu thích.",
+    });
   }
   const totalPages = Math.max(1, pagination.pages || 1);
   const pages = getPaginationPages(filters.page, totalPages);
   const activeChips = [
-    ...filters.brand.split(",").filter(Boolean).map((value) => ({ key: "brand", value, label: BRANDS.find(([brand]) => brand === value)?.[1] || value })),
-    ...filters.ram.split(",").filter(Boolean).map((value) => ({ key: "ram", value, label: `RAM ${value}GB` })),
-    ...filters.storage.split(",").filter(Boolean).map((value) => ({ key: "storage", value, label: value })),
-    ...((filters.minPrice || filters.maxPrice) ? [{ key: "price", label: `${filters.minPrice ? money(Number(filters.minPrice)) : "0₫"} – ${filters.maxPrice ? money(Number(filters.maxPrice)) : "Không giới hạn"}` }] : []),
-    ...(filters.search ? [{ key: "search", label: `Tìm: ${filters.search}` }] : [])
+    ...filters.brand
+      .split(",")
+      .filter(Boolean)
+      .map((value) => ({ key: "brand", value, label: BRANDS.find(([brand]) => brand === value)?.[1] || value })),
+    ...filters.ram
+      .split(",")
+      .filter(Boolean)
+      .map((value) => ({ key: "ram", value, label: `RAM ${value}GB` })),
+    ...filters.storage
+      .split(",")
+      .filter(Boolean)
+      .map((value) => ({ key: "storage", value, label: value })),
+    ...(filters.minPrice || filters.maxPrice
+      ? [
+          {
+            key: "price",
+            label: `${filters.minPrice ? money(Number(filters.minPrice)) : "0₫"} – ${filters.maxPrice ? money(Number(filters.maxPrice)) : "Không giới hạn"}`,
+          },
+        ]
+      : []),
+    ...(filters.search ? [{ key: "search", label: `Tìm: ${filters.search}` }] : []),
   ];
   const activeFilterCount = activeChips.length;
-  const priceError = priceDraft.minPrice && priceDraft.maxPrice && Number(priceDraft.minPrice) > Number(priceDraft.maxPrice)
-    ? "Giá tối thiểu không thể lớn hơn giá tối đa." : "";
-  const filterProps = { filters, priceDraft, priceError, onToggle: toggleFilter, onPriceDraft: setPriceDraft, onPriceEnter: () => applyPriceRange(priceDraft), onPriceQuick: (minPrice, maxPrice) => {
-    const next = { minPrice, maxPrice };
-    setPriceDraft(next);
-    applyPriceRange(next);
-  }, onClear: clearFilters };
+  const priceError =
+    priceDraft.minPrice && priceDraft.maxPrice && Number(priceDraft.minPrice) > Number(priceDraft.maxPrice)
+      ? "Giá tối thiểu không thể lớn hơn giá tối đa."
+      : "";
+  const filterProps = {
+    filters,
+    priceDraft,
+    priceError,
+    onToggle: toggleFilter,
+    onPriceDraft: setPriceDraft,
+    onPriceEnter: () => applyPriceRange(priceDraft),
+    onPriceQuick: (minPrice, maxPrice) => {
+      const next = { minPrice, maxPrice };
+      setPriceDraft(next);
+      applyPriceRange(next);
+    },
+    onClear: clearFilters,
+  };
 
-  return { filters, priceDraft, setPriceDraft, searchInput, setSearchInput, products, pagination, loading, loadError, filterDrawerOpen, setFilterDrawerOpen, filterDrawerRef, productsRef, favorites, toggleFavorite, toggleFilter, updateQuery, updateFilter, clearFilters, totalPages, pages, activeChips, activeFilterCount, filterProps };
+  return {
+    filters,
+    priceDraft,
+    setPriceDraft,
+    searchInput,
+    setSearchInput,
+    products,
+    pagination,
+    loading,
+    loadError,
+    filterDrawerOpen,
+    setFilterDrawerOpen,
+    filterDrawerRef,
+    productsRef,
+    favorites,
+    toggleFavorite,
+    toggleFilter,
+    updateQuery,
+    updateFilter,
+    clearFilters,
+    totalPages,
+    pages,
+    activeChips,
+    activeFilterCount,
+    filterProps,
+  };
 }
 
 function getPaginationPages(current, total) {

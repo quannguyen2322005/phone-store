@@ -2,7 +2,10 @@ import { getAuthToken } from "../utils/authToken.js";
 
 const isLocalhost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
 const defaultApiUrl = isLocalhost ? "/api" : "https://phone-store-5nz3.onrender.com/api";
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || window.PHONE_STORE_API_URL || defaultApiUrl).replace(/\/$/, "");
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || window.PHONE_STORE_API_URL || defaultApiUrl).replace(
+  /\/$/,
+  "",
+);
 
 async function request(path, options = {}) {
   const headers = new Headers(options.headers || {});
@@ -37,33 +40,61 @@ function queryString(params = {}) {
 }
 
 export const api = {
-  get baseUrl() { return API_BASE_URL; },
-  login(email, password) { return request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }); },
-  register(name, email, password) { return request("/auth/register", { method: "POST", body: JSON.stringify({ name, email, password }) }); },
-  getMe() { return request("/auth/me"); },
-  getProducts(params) { return request(`/products${queryString(params)}`); },
-  getProduct(id) { return request(`/products/${encodeURIComponent(id)}`); },
-  checkCart(items) { return request("/products/cart-check", { method: "POST", body: JSON.stringify({ items }) }); },
-  createOrder(order) { return request("/orders", { method: "POST", body: JSON.stringify(order) }); },
-  lookupOrder(params) { return request(`/orders/lookup${queryString(params)}`); },
-  getOverview() { return request("/admin/overview"); },
-  getOrders(params) { return request(`/orders${queryString(params)}`); },
+  get baseUrl() {
+    return API_BASE_URL;
+  },
+  login(email, password) {
+    return request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+  },
+  register(name, email, password) {
+    return request("/auth/register", { method: "POST", body: JSON.stringify({ name, email, password }) });
+  },
+  getMe() {
+    return request("/auth/me");
+  },
+  getProducts(params) {
+    return request(`/products${queryString(params)}`);
+  },
+  getProduct(id) {
+    return request(`/products/${encodeURIComponent(id)}`);
+  },
+  checkCart(items) {
+    return request("/products/cart-check", { method: "POST", body: JSON.stringify({ items }) });
+  },
+  createOrder(order) {
+    return request("/orders", { method: "POST", body: JSON.stringify(order) });
+  },
+  lookupOrder(params) {
+    return request(`/orders/lookup${queryString(params)}`);
+  },
+  getOverview() {
+    return request("/admin/overview");
+  },
+  getOrders(params) {
+    return request(`/orders${queryString(params)}`);
+  },
   updateOrderStatus(id, status) {
     return request(`/orders/${encodeURIComponent(id)}/status`, {
       method: "PATCH",
-      body: JSON.stringify({ status })
+      body: JSON.stringify({ status }),
     });
   },
   updateOrderPaymentStatus(id, paymentStatus) {
     return request(`/orders/${encodeURIComponent(id)}/payment-status`, {
       method: "PATCH",
-      body: JSON.stringify({ paymentStatus })
+      body: JSON.stringify({ paymentStatus }),
     });
   },
-  createProduct(product) { return request("/products", { method: "POST", body: JSON.stringify(product) }); },
+  createProduct(product) {
+    return request("/products", { method: "POST", body: JSON.stringify(product) });
+  },
   updateProduct(id, product) {
     return request(`/products/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(product) });
   },
-  deleteProduct(id) { return request(`/products/${encodeURIComponent(id)}`, { method: "DELETE" }); },
-  seedProducts() { return request("/products/seed", { method: "POST", body: "{}" }); }
+  deleteProduct(id) {
+    return request(`/products/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
+  seedProducts() {
+    return request("/products/seed", { method: "POST", body: "{}" });
+  },
 };

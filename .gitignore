@@ -2,8 +2,13 @@ node_modules/
 backend/node_modules/
 frontend/node_modules/
 frontend/dist/
+coverage/
+.vite/
 mongo-data/
 .env
+.env.*
+!.env.example
+!**/.env.example
 frontend/.env.local
 backend/.env
 *.log

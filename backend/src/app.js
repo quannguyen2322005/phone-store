@@ -17,14 +17,16 @@ if (env.isProduction) {
   app.set("trust proxy", 1);
 }
 app.use(helmet({ contentSecurityPolicy: false }));
-app.use(cors({
-  origin(origin, callback) {
-    if (!origin || env.clientOrigins.includes(origin)) return callback(null, true);
-    const error = new Error("Origin này chưa được cho phép truy cập API.");
-    error.status = 403;
-    return callback(error);
-  },
-}));
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || env.clientOrigins.includes(origin)) return callback(null, true);
+      const error = new Error("Origin này chưa được cho phép truy cập API.");
+      error.status = 403;
+      return callback(error);
+    },
+  }),
+);
 app.use("/api", apiRateLimit);
 app.use(express.json({ limit: "1mb" }));
 app.use(validateJsonBody);

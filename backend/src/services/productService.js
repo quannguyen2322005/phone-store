@@ -15,9 +15,9 @@ const LEGACY_SAMPLE_IMAGES = [
 ];
 
 function pickEditable(body = {}) {
-  return Object.fromEntries(EDITABLE_FIELDS
-    .filter((key) => Object.prototype.hasOwnProperty.call(body, key))
-    .map((key) => [key, body[key]]));
+  return Object.fromEntries(
+    EDITABLE_FIELDS.filter((key) => Object.prototype.hasOwnProperty.call(body, key)).map((key) => [key, body[key]]),
+  );
 }
 
 async function listProducts(query) {
@@ -25,7 +25,10 @@ async function listProducts(query) {
   const limit = Math.min(48, Math.max(1, Number.parseInt(query.limit, 10) || 12));
   const filter = {};
   if (query.brand) {
-    const brands = String(query.brand).split(",").map((brand) => brand.trim().toUpperCase()).filter(Boolean);
+    const brands = String(query.brand)
+      .split(",")
+      .map((brand) => brand.trim().toUpperCase())
+      .filter(Boolean);
     if (brands.length) filter.brand = brands.length === 1 ? brands[0] : { $in: brands };
   }
   if (query.minPrice || query.maxPrice) {
@@ -34,12 +37,18 @@ async function listProducts(query) {
     if (Number.isFinite(Number(query.maxPrice))) filter.salePrice.$lte = Number(query.maxPrice);
   }
   if (query.ram) {
-    const rams = String(query.ram).split(",").map((ram) => ram.trim()).filter(Boolean);
+    const rams = String(query.ram)
+      .split(",")
+      .map((ram) => ram.trim())
+      .filter(Boolean);
     const expressions = rams.map((ram) => new RegExp(`^${ram.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i"));
     if (expressions.length) filter["specs.ram"] = expressions.length === 1 ? expressions[0] : { $in: expressions };
   }
   if (query.storage) {
-    const storage = String(query.storage).split(",").map((value) => value.trim()).filter(Boolean);
+    const storage = String(query.storage)
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean);
     if (storage.length) filter["variants.storage"] = storage.length === 1 ? storage[0] : { $in: storage };
   }
   if (query.search !== undefined && typeof query.search !== "string") {
@@ -56,7 +65,10 @@ async function listProducts(query) {
   };
   const sort = allowedSort[query.sort] || { featured: -1, createdAt: -1, _id: 1 };
   const [products, total] = await Promise.all([
-    Product.find(filter).sort(sort).skip((page - 1) * limit).limit(limit),
+    Product.find(filter)
+      .sort(sort)
+      .skip((page - 1) * limit)
+      .limit(limit),
     Product.countDocuments(filter),
   ]);
   return { products, pagination: { page, limit, total, pages: Math.ceil(total / limit) } };
@@ -66,43 +78,64 @@ async function checkCart(items) {
   if (!Array.isArray(items) || items.length > 30) {
     throw httpError(400, "Danh sách sản phẩm trong giỏ không hợp lệ (tối đa 30 sản phẩm).");
   }
-  const hasInvalidItem = items.some((item) => !item || typeof item !== "object"
-    || typeof item.productId !== "string" || !mongoose.isObjectIdOrHexString(item.productId)
-    || typeof item.variantId !== "string" || !mongoose.isObjectIdOrHexString(item.variantId));
+  const hasInvalidItem = items.some(
+    (item) =>
+      !item ||
+      typeof item !== "object" ||
+      typeof item.productId !== "string" ||
+      !mongoose.isObjectIdOrHexString(item.productId) ||
+      typeof item.variantId !== "string" ||
+      !mongoose.isObjectIdOrHexString(item.variantId),
+  );
   if (hasInvalidItem) throw httpError(400, "Mã sản phẩm hoặc phiên bản không hợp lệ.");
 
-  const products = await Product.find({ _id: { $in: items.map((item) => item.productId) } })
-    .select("_id name images variants._id variants.price variants.stock variants.image");
+  const products = await Product.find({ _id: { $in: items.map((item) => item.productId) } }).select(
+    "_id name images variants._id variants.price variants.stock variants.image",
+  );
   const productsById = new Map(products.map((product) => [product._id.toString().toLowerCase(), product]));
-  return { items: items.map(({ productId, variantId }) => {
-    const product = productsById.get(productId.toLowerCase());
-    const variant = product?.variants.find((item) => item._id.toString().toLowerCase() === variantId.toLowerCase());
-    if (!variant) return { productId, variantId, exists: false };
-    return {
-      productId, variantId, exists: true, price: variant.price, stock: variant.stock,
-      name: product.name, image: variant.image || product.images?.[0] || "",
-    };
-  }) };
+  return {
+    items: items.map(({ productId, variantId }) => {
+      const product = productsById.get(productId.toLowerCase());
+      const variant = product?.variants.find((item) => item._id.toString().toLowerCase() === variantId.toLowerCase());
+      if (!variant) return { productId, variantId, exists: false };
+      return {
+        productId,
+        variantId,
+        exists: true,
+        price: variant.price,
+        stock: variant.stock,
+        name: product.name,
+        image: variant.image || product.images?.[0] || "",
+      };
+    }),
+  };
 }
 
 async function seedProducts() {
   const samples = getSampleProducts();
-  const result = await Product.bulkWrite(samples.map((sample) => ({
-    updateOne: { filter: { name: sample.name }, update: { $setOnInsert: sample }, upsert: true },
-  })));
-  const imageUpdates = await Product.bulkWrite(samples.map((sample) => ({
-    updateOne: {
-      filter: { name: sample.name, images: { $in: LEGACY_SAMPLE_IMAGES } },
-      update: { $set: { images: sample.images } },
-    },
-  })));
+  const result = await Product.bulkWrite(
+    samples.map((sample) => ({
+      updateOne: { filter: { name: sample.name }, update: { $setOnInsert: sample }, upsert: true },
+    })),
+  );
+  const imageUpdates = await Product.bulkWrite(
+    samples.map((sample) => ({
+      updateOne: {
+        filter: { name: sample.name, images: { $in: LEGACY_SAMPLE_IMAGES } },
+        update: { $set: { images: sample.images } },
+      },
+    })),
+  );
   const count = result.upsertedCount || 0;
   const updatedImages = imageUpdates.modifiedCount || 0;
   return {
-    message: count || updatedImages
-      ? `Đã thêm ${count} sản phẩm mẫu và cập nhật ảnh riêng cho ${updatedImages} sản phẩm.`
-      : "Danh mục mẫu đã đầy đủ và ảnh riêng đã được cập nhật.",
-    count, updatedImages, totalSamples: samples.length,
+    message:
+      count || updatedImages
+        ? `Đã thêm ${count} sản phẩm mẫu và cập nhật ảnh riêng cho ${updatedImages} sản phẩm.`
+        : "Danh mục mẫu đã đầy đủ và ảnh riêng đã được cập nhật.",
+    count,
+    updatedImages,
+    totalSamples: samples.length,
   };
 }
 

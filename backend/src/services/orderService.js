@@ -10,8 +10,10 @@ const ORDER_CODE_LENGTH = 8;
 const ORDER_CODE_ATTEMPTS = 5;
 
 function generateOrderCode() {
-  return Array.from({ length: ORDER_CODE_LENGTH }, () =>
-    ORDER_CODE_ALPHABET[crypto.randomInt(ORDER_CODE_ALPHABET.length)]).join("");
+  return Array.from(
+    { length: ORDER_CODE_LENGTH },
+    () => ORDER_CODE_ALPHABET[crypto.randomInt(ORDER_CODE_ALPHABET.length)],
+  ).join("");
 }
 
 async function createOrderWithCode(orderData) {
@@ -33,12 +35,21 @@ async function createOrder(body) {
   const customerEmail = typeof customer?.email === "string" ? customer.email.trim() : "";
   const customerAddress = typeof customer?.address === "string" ? customer.address.trim() : "";
   const phoneDigits = customerPhone.replace(/\D/g, "").length;
-  if (!customerName || customerName.length > 100 || !/^[+()\d\s.-]{8,20}$/.test(customerPhone)
-      || phoneDigits < 8 || phoneDigits > 15) {
+  if (
+    !customerName ||
+    customerName.length > 100 ||
+    !/^[+()\d\s.-]{8,20}$/.test(customerPhone) ||
+    phoneDigits < 8 ||
+    phoneDigits > 15
+  ) {
     throw httpError(400, "Vui lòng nhập họ tên và số điện thoại hợp lệ.");
   }
-  if ((customer?.email != null && typeof customer.email !== "string") || customerEmail.length > 254
-      || (customer?.address != null && typeof customer.address !== "string") || customerAddress.length > 300) {
+  if (
+    (customer?.email != null && typeof customer.email !== "string") ||
+    customerEmail.length > 254 ||
+    (customer?.address != null && typeof customer.address !== "string") ||
+    customerAddress.length > 300
+  ) {
     throw httpError(400, "Email hoặc địa chỉ nhận hàng không hợp lệ.");
   }
   if (!["delivery", "pickup"].includes(deliveryMethod) || !["COD", "QR"].includes(paymentMethod)) {
@@ -74,11 +85,16 @@ async function createOrder(body) {
     for (const [key, quantity] of requested) {
       const [productId, variantId] = key.split(":");
       const product = await Product.findOneAndUpdate(
-        { _id: productId, stock: { $gte: quantity }, variants: { $elemMatch: { _id: variantId, stock: { $gte: quantity } } } },
+        {
+          _id: productId,
+          stock: { $gte: quantity },
+          variants: { $elemMatch: { _id: variantId, stock: { $gte: quantity } } },
+        },
         { $inc: { stock: -quantity, "variants.$.stock": -quantity } },
         { new: true },
       );
-      if (!product) throw httpError(409, "Một sản phẩm vừa hết hàng hoặc không đủ số lượng. Vui lòng tải lại giỏ hàng.");
+      if (!product)
+        throw httpError(409, "Một sản phẩm vừa hết hàng hoặc không đủ số lượng. Vui lòng tải lại giỏ hàng.");
       reserved.push({ productId, variantId, quantity });
       const variant = product.variants.id(variantId);
       orderItems.push({
@@ -104,11 +120,14 @@ async function createOrder(body) {
     });
     return { message: "Đặt hàng thành công.", order };
   } catch (error) {
-    await Promise.all(reserved.map(({ productId, variantId, quantity }) =>
-      Product.updateOne(
-        { _id: productId, "variants._id": variantId },
-        { $inc: { stock: quantity, "variants.$.stock": quantity } },
-      )));
+    await Promise.all(
+      reserved.map(({ productId, variantId, quantity }) =>
+        Product.updateOne(
+          { _id: productId, "variants._id": variantId },
+          { $inc: { stock: quantity, "variants.$.stock": quantity } },
+        ),
+      ),
+    );
     throw error;
   }
 }
@@ -120,40 +139,57 @@ async function lookupOrder(query) {
   }
   const normalizedCode = code.trim().toUpperCase();
   const phoneDigits = phone.replace(/\D/g, "");
-  if (!/^[A-Z0-9]{8}$/.test(normalizedCode) || phone.trim().length < 8 || phone.trim().length > 20
-      || phoneDigits.length < 8 || phoneDigits.length > 15) {
+  if (
+    !/^[A-Z0-9]{8}$/.test(normalizedCode) ||
+    phone.trim().length < 8 ||
+    phone.trim().length > 20 ||
+    phoneDigits.length < 8 ||
+    phoneDigits.length > 15
+  ) {
     throw httpError(400, "Mã đơn hoặc số điện thoại không hợp lệ.");
   }
   const phonePattern = new RegExp(`^${phoneDigits.split("").join("\\D*")}$`);
   const order = await Order.findOne({
     $and: [
       { "customer.phone": phonePattern },
-      { $or: [
-        { code: normalizedCode },
-        { $expr: { $eq: [{ $toUpper: { $substrCP: [{ $toString: "$_id" }, 16, 8] } }, normalizedCode] } },
-      ] },
+      {
+        $or: [
+          { code: normalizedCode },
+          { $expr: { $eq: [{ $toUpper: { $substrCP: [{ $toString: "$_id" }, 16, 8] } }, normalizedCode] } },
+        ],
+      },
     ],
-  }).select("code createdAt status paymentStatus paymentMethod deliveryMethod items.productName items.storage items.color items.quantity items.price total customer.name customer.phone customer.address").lean();
+  })
+    .select(
+      "code createdAt status paymentStatus paymentMethod deliveryMethod items.productName items.storage items.color items.quantity items.price total customer.name customer.phone customer.address",
+    )
+    .lean();
   if (!order) throw httpError(404, "Không tìm thấy đơn hàng với thông tin này.");
 
-  const maskText = (value) => value ? `${Array.from(value.trim())[0]}•••` : "";
-  return { order: {
-    code: order.code || String(order._id).slice(-8).toUpperCase(),
-    createdAt: order.createdAt,
-    status: order.status,
-    paymentStatus: order.paymentStatus,
-    paymentMethod: order.paymentMethod,
-    deliveryMethod: order.deliveryMethod,
-    items: order.items.map((item) => ({
-      name: item.productName, storage: item.storage, color: item.color, quantity: item.quantity, price: item.price,
-    })),
-    total: order.total,
-    customer: {
-      name: maskText(order.customer.name),
-      phone: `••••••${order.customer.phone.replace(/\D/g, "").slice(-3)}`,
-      address: maskText(order.customer.address),
+  const maskText = (value) => (value ? `${Array.from(value.trim())[0]}•••` : "");
+  return {
+    order: {
+      code: order.code || String(order._id).slice(-8).toUpperCase(),
+      createdAt: order.createdAt,
+      status: order.status,
+      paymentStatus: order.paymentStatus,
+      paymentMethod: order.paymentMethod,
+      deliveryMethod: order.deliveryMethod,
+      items: order.items.map((item) => ({
+        name: item.productName,
+        storage: item.storage,
+        color: item.color,
+        quantity: item.quantity,
+        price: item.price,
+      })),
+      total: order.total,
+      customer: {
+        name: maskText(order.customer.name),
+        phone: `••••••${order.customer.phone.replace(/\D/g, "").slice(-3)}`,
+        address: maskText(order.customer.address),
+      },
     },
-  } };
+  };
 }
 
 async function listOrders(query) {
@@ -174,7 +210,10 @@ async function listOrders(query) {
     ];
   }
   const [orders, total] = await Promise.all([
-    Order.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
+    Order.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit),
     Order.countDocuments(filter),
   ]);
   return { orders, pagination: { page, limit, total, pages: Math.ceil(total / limit) } };
@@ -234,10 +273,14 @@ async function updateStatus(id, status) {
         restoredItems.push(item);
       }
     } catch (error) {
-      await Promise.all(restoredItems.map((item) => Product.updateOne(
-        { _id: item.product, "variants._id": item.variantId },
-        { $inc: { stock: -item.quantity, "variants.$.stock": -item.quantity } },
-      )));
+      await Promise.all(
+        restoredItems.map((item) =>
+          Product.updateOne(
+            { _id: item.product, "variants._id": item.variantId },
+            { $inc: { stock: -item.quantity, "variants.$.stock": -item.quantity } },
+          ),
+        ),
+      );
       await Order.updateOne({ _id: order._id }, { $set: { status: previousStatus } });
       throw error;
     }

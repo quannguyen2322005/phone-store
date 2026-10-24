@@ -9,7 +9,19 @@ const router = express.Router();
 router.post("/", orderRateLimit, controller.create);
 router.get("/lookup", orderLookupRateLimit, controller.lookup);
 router.get("/", requireAuth, requireAdmin, controller.list);
-router.patch("/:id/payment-status", requireAuth, requireAdmin, validateObjectId("id", "Mã đơn hàng không hợp lệ."), controller.updatePaymentStatus);
-router.patch("/:id/status", requireAuth, requireAdmin, validateObjectId("id", "Mã đơn hàng không hợp lệ."), controller.updateStatus);
+router.patch(
+  "/:id/payment-status",
+  requireAuth,
+  requireAdmin,
+  validateObjectId("id", "Mã đơn hàng không hợp lệ."),
+  controller.updatePaymentStatus,
+);
+router.patch(
+  "/:id/status",
+  requireAuth,
+  requireAdmin,
+  validateObjectId("id", "Mã đơn hàng không hợp lệ."),
+  controller.updateStatus,
+);
 
 module.exports = router;

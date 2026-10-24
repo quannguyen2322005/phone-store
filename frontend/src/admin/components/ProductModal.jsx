@@ -1,5 +1,20 @@
 import { useEffect, useState } from "react";
-import { Button, ColorInput, Group, Image, Modal, NumberInput, Paper, Select, SimpleGrid, Stack, Switch, Text, TextInput, Textarea } from "@mantine/core";
+import {
+  Button,
+  ColorInput,
+  Group,
+  Image,
+  Modal,
+  NumberInput,
+  Paper,
+  Select,
+  SimpleGrid,
+  Stack,
+  Switch,
+  Text,
+  TextInput,
+  Textarea,
+} from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { BRAND_OPTIONS, SPEC_FIELDS, newVariant, toForm } from "../data.js";
 
@@ -12,20 +27,26 @@ export default function ProductModal({ product, saving, onClose, onSave }) {
     setErrors((current) => ({ ...current, [key]: undefined }));
   };
   const setSpec = (key, value) => setForm((current) => ({ ...current, specs: { ...current.specs, [key]: value } }));
-  const setVariant = (key, patch) => setForm((current) => ({
-    ...current, variants: current.variants.map((variant) => variant.key === key ? { ...variant, ...patch } : variant)
-  }));
+  const setVariant = (key, patch) =>
+    setForm((current) => ({
+      ...current,
+      variants: current.variants.map((variant) => (variant.key === key ? { ...variant, ...patch } : variant)),
+    }));
   function updateVariant(key, patch) {
     setVariant(key, patch);
     setErrors((current) => {
       const next = { ...current };
-      Object.keys(patch).forEach((field) => { delete next[`variant-${key}-${field}`]; });
+      Object.keys(patch).forEach((field) => {
+        delete next[`variant-${key}-${field}`];
+      });
       return next;
     });
   }
   const removeVariant = (key) => {
     setForm((current) => ({ ...current, variants: current.variants.filter((variant) => variant.key !== key) }));
-    setErrors((current) => Object.fromEntries(Object.entries(current).filter(([field]) => !field.startsWith(`variant-${key}-`))));
+    setErrors((current) =>
+      Object.fromEntries(Object.entries(current).filter(([field]) => !field.startsWith(`variant-${key}-`))),
+    );
   };
 
   function submit(event) {
@@ -52,78 +73,232 @@ export default function ProductModal({ product, saving, onClose, onSave }) {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
     const payload = {
-      name: form.name.trim(), brand: form.brand, category: "Smartphone", description: form.description.trim(), featured: form.featured,
+      name: form.name.trim(),
+      brand: form.brand,
+      category: "Smartphone",
+      description: form.description.trim(),
+      featured: form.featured,
       images: form.images.map((item) => item.trim()).filter(Boolean),
       specs: form.specs,
       variants: form.variants.map(({ key, ...variant }) => ({
-        ...variant, storage: variant.storage.trim(), color: variant.color.trim(),
-        price: Number(variant.price), originalPrice: variant.originalPrice === "" ? Number(variant.price) : Number(variant.originalPrice), stock: variant.stock
-      }))
+        ...variant,
+        storage: variant.storage.trim(),
+        color: variant.color.trim(),
+        price: Number(variant.price),
+        originalPrice: variant.originalPrice === "" ? Number(variant.price) : Number(variant.originalPrice),
+        stock: variant.stock,
+      })),
     };
     return onSave(payload, product?._id);
   }
 
   return (
-    <Modal opened onClose={onClose} title={product ? "Cập nhật sản phẩm" : "Thêm sản phẩm mới"} size="xl" fullScreen={isMobile} closeOnClickOutside={false}>
+    <Modal
+      opened
+      onClose={onClose}
+      title={product ? "Cập nhật sản phẩm" : "Thêm sản phẩm mới"}
+      size="xl"
+      fullScreen={isMobile}
+      closeOnClickOutside={false}
+    >
       <form onSubmit={submit}>
         <Stack gap="md">
           <SimpleGrid cols={{ base: 1, sm: 2 }}>
-            <TextInput label="Tên điện thoại" required maxLength={140} value={form.name} error={errors.name} onChange={(event) => setField("name", event.currentTarget.value)} />
-            <Select label="Thương hiệu" required allowDeselect={false} data={BRAND_OPTIONS} value={form.brand} onChange={(value) => setField("brand", value)} />
+            <TextInput
+              label="Tên điện thoại"
+              required
+              maxLength={140}
+              value={form.name}
+              error={errors.name}
+              onChange={(event) => setField("name", event.currentTarget.value)}
+            />
+            <Select
+              label="Thương hiệu"
+              required
+              allowDeselect={false}
+              data={BRAND_OPTIONS}
+              value={form.brand}
+              onChange={(value) => setField("brand", value)}
+            />
           </SimpleGrid>
-          <Textarea label="Mô tả" autosize minRows={2} value={form.description} onChange={(event) => setField("description", event.currentTarget.value)} />
+          <Textarea
+            label="Mô tả"
+            autosize
+            minRows={2}
+            value={form.description}
+            onChange={(event) => setField("description", event.currentTarget.value)}
+          />
           <div>
             <Group justify="space-between" mb={6}>
-              <Text fw={600} size="sm">Ảnh sản phẩm</Text>
-              <Button variant="light" size="xs" onClick={() => setField("images", [...form.images, ""])}>+ Thêm URL ảnh</Button>
+              <Text fw={600} size="sm">
+                Ảnh sản phẩm
+              </Text>
+              <Button variant="light" size="xs" onClick={() => setField("images", [...form.images, ""])}>
+                + Thêm URL ảnh
+              </Button>
             </Group>
             {form.images.map((image, index) => (
               <Group key={index} align="flex-start" wrap="nowrap" mb="xs">
                 <div style={{ flex: 1 }}>
-                  <TextInput label={`URL ảnh ${index + 1}`} placeholder="URL hoặc đường dẫn ảnh" value={image} onChange={(event) => setField("images", form.images.map((current, imageIndex) => imageIndex === index ? event.currentTarget.value : current))} />
+                  <TextInput
+                    label={`URL ảnh ${index + 1}`}
+                    placeholder="URL hoặc đường dẫn ảnh"
+                    value={image}
+                    onChange={(event) =>
+                      setField(
+                        "images",
+                        form.images.map((current, imageIndex) =>
+                          imageIndex === index ? event.currentTarget.value : current,
+                        ),
+                      )
+                    }
+                  />
                   {image.trim() && <ImagePreview src={image.trim()} />}
                 </div>
-                <Button variant="subtle" color="red" mt={26} aria-label={`Xóa URL ảnh ${index + 1}`} onClick={() => setField("images", form.images.filter((_, imageIndex) => imageIndex !== index))}>Xóa</Button>
+                <Button
+                  variant="subtle"
+                  color="red"
+                  mt={26}
+                  aria-label={`Xóa URL ảnh ${index + 1}`}
+                  onClick={() =>
+                    setField(
+                      "images",
+                      form.images.filter((_, imageIndex) => imageIndex !== index),
+                    )
+                  }
+                >
+                  Xóa
+                </Button>
               </Group>
             ))}
           </div>
-          <Switch label="Hiển thị là sản phẩm nổi bật" checked={form.featured} onChange={(event) => setField("featured", event.currentTarget.checked)} />
+          <Switch
+            label="Hiển thị là sản phẩm nổi bật"
+            checked={form.featured}
+            onChange={(event) => setField("featured", event.currentTarget.checked)}
+          />
           <div>
-            <Text fw={600} size="sm" mb={6}>Thông số kỹ thuật</Text>
+            <Text fw={600} size="sm" mb={6}>
+              Thông số kỹ thuật
+            </Text>
             <SimpleGrid cols={{ base: 1, sm: 2 }}>
               {SPEC_FIELDS.map(([key, label]) => (
-                <TextInput key={key} label={label} value={form.specs[key]} onChange={(event) => setSpec(key, event.currentTarget.value)} />
+                <TextInput
+                  key={key}
+                  label={label}
+                  value={form.specs[key]}
+                  onChange={(event) => setSpec(key, event.currentTarget.value)}
+                />
               ))}
             </SimpleGrid>
           </div>
           <div>
             <Group justify="space-between" mb={6}>
-              <Text fw={600} size="sm">Phiên bản (dung lượng và màu)</Text>
-              <Button variant="light" size="xs" onClick={() => { setErrors((current) => ({ ...current, variants: undefined })); setForm((current) => ({ ...current, variants: [...current.variants, newVariant()] })); }}>+ Thêm phiên bản</Button>
+              <Text fw={600} size="sm">
+                Phiên bản (dung lượng và màu)
+              </Text>
+              <Button
+                variant="light"
+                size="xs"
+                onClick={() => {
+                  setErrors((current) => ({ ...current, variants: undefined }));
+                  setForm((current) => ({ ...current, variants: [...current.variants, newVariant()] }));
+                }}
+              >
+                + Thêm phiên bản
+              </Button>
             </Group>
-            <Text size="xs" c="dimmed" mb="xs">Giá hiển thị ngoài trang chủ là giá của phiên bản rẻ nhất. Xóa phiên bản đã từng bán có thể làm đơn cũ không hoàn kho được khi hủy.</Text>
-            {errors.variants && <Text size="xs" c="red" mb="xs">{errors.variants}</Text>}
+            <Text size="xs" c="dimmed" mb="xs">
+              Giá hiển thị ngoài trang chủ là giá của phiên bản rẻ nhất. Xóa phiên bản đã từng bán có thể làm đơn cũ
+              không hoàn kho được khi hủy.
+            </Text>
+            {errors.variants && (
+              <Text size="xs" c="red" mb="xs">
+                {errors.variants}
+              </Text>
+            )}
             <Stack gap="sm">
               {form.variants.map((variant, index) => (
                 <Paper key={variant.key} withBorder p="sm" radius="md">
                   <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="xs">
-                    <TextInput label="Dung lượng" required value={variant.storage} error={errors[`variant-${variant.key}-storage`]} onChange={(event) => updateVariant(variant.key, { storage: event.currentTarget.value })} />
-                    <TextInput label="Màu" required value={variant.color} error={errors[`variant-${variant.key}-color`]} onChange={(event) => updateVariant(variant.key, { color: event.currentTarget.value })} />
-                    <ColorInput label="Mã màu" format="hex" value={variant.colorHex} error={errors[`variant-${variant.key}-colorHex`]} onChange={(value) => updateVariant(variant.key, { colorHex: value })} />
-                    <NumberInput label="Giá bán (₫)" required min={0} hideControls allowDecimal={false} thousandSeparator="." decimalSeparator="," value={variant.price} error={errors[`variant-${variant.key}-price`]} onChange={(value) => updateVariant(variant.key, { price: value })} />
-                    <NumberInput label="Giá gốc (₫)" min={0} hideControls allowDecimal={false} thousandSeparator="." decimalSeparator="," description="Để trống = bằng giá bán" value={variant.originalPrice} error={errors[`variant-${variant.key}-originalPrice`]} onChange={(value) => updateVariant(variant.key, { originalPrice: value })} />
-                    <NumberInput label="Tồn kho" required min={0} hideControls allowDecimal={false} value={variant.stock} error={errors[`variant-${variant.key}-stock`]} onChange={(value) => updateVariant(variant.key, { stock: value })} />
+                    <TextInput
+                      label="Dung lượng"
+                      required
+                      value={variant.storage}
+                      error={errors[`variant-${variant.key}-storage`]}
+                      onChange={(event) => updateVariant(variant.key, { storage: event.currentTarget.value })}
+                    />
+                    <TextInput
+                      label="Màu"
+                      required
+                      value={variant.color}
+                      error={errors[`variant-${variant.key}-color`]}
+                      onChange={(event) => updateVariant(variant.key, { color: event.currentTarget.value })}
+                    />
+                    <ColorInput
+                      label="Mã màu"
+                      format="hex"
+                      value={variant.colorHex}
+                      error={errors[`variant-${variant.key}-colorHex`]}
+                      onChange={(value) => updateVariant(variant.key, { colorHex: value })}
+                    />
+                    <NumberInput
+                      label="Giá bán (₫)"
+                      required
+                      min={0}
+                      hideControls
+                      allowDecimal={false}
+                      thousandSeparator="."
+                      decimalSeparator=","
+                      value={variant.price}
+                      error={errors[`variant-${variant.key}-price`]}
+                      onChange={(value) => updateVariant(variant.key, { price: value })}
+                    />
+                    <NumberInput
+                      label="Giá gốc (₫)"
+                      min={0}
+                      hideControls
+                      allowDecimal={false}
+                      thousandSeparator="."
+                      decimalSeparator=","
+                      description="Để trống = bằng giá bán"
+                      value={variant.originalPrice}
+                      error={errors[`variant-${variant.key}-originalPrice`]}
+                      onChange={(value) => updateVariant(variant.key, { originalPrice: value })}
+                    />
+                    <NumberInput
+                      label="Tồn kho"
+                      required
+                      min={0}
+                      hideControls
+                      allowDecimal={false}
+                      value={variant.stock}
+                      error={errors[`variant-${variant.key}-stock`]}
+                      onChange={(value) => updateVariant(variant.key, { stock: value })}
+                    />
                   </SimpleGrid>
                   <Group justify="flex-end" mt="xs">
-                    <Button variant="subtle" color="red" size="compact-xs" disabled={form.variants.length === 1} onClick={() => removeVariant(variant.key)}>Xóa phiên bản {index + 1}</Button>
+                    <Button
+                      variant="subtle"
+                      color="red"
+                      size="compact-xs"
+                      disabled={form.variants.length === 1}
+                      onClick={() => removeVariant(variant.key)}
+                    >
+                      Xóa phiên bản {index + 1}
+                    </Button>
                   </Group>
                 </Paper>
               ))}
             </Stack>
           </div>
           <Group justify="flex-end">
-            <Button variant="default" onClick={onClose}>Hủy</Button>
-            <Button type="submit" loading={saving}>Lưu sản phẩm</Button>
+            <Button variant="default" onClick={onClose}>
+              Hủy
+            </Button>
+            <Button type="submit" loading={saving}>
+              Lưu sản phẩm
+            </Button>
           </Group>
         </Stack>
       </form>
@@ -136,9 +311,20 @@ function ImagePreview({ src }) {
   useEffect(() => setFailed(false), [src]);
   return (
     <Group gap="xs" mt="xs" align="center" wrap="nowrap">
-      <Image src={src} alt="Ảnh xem trước sản phẩm" w={56} h={56} fit="contain" radius="sm" onError={() => setFailed(true)} />
-      {failed && <Text size="xs" c="red">Không tải được ảnh từ URL này.</Text>}
+      <Image
+        src={src}
+        alt="Ảnh xem trước sản phẩm"
+        w={56}
+        h={56}
+        fit="contain"
+        radius="sm"
+        onError={() => setFailed(true)}
+      />
+      {failed && (
+        <Text size="xs" c="red">
+          Không tải được ảnh từ URL này.
+        </Text>
+      )}
     </Group>
   );
 }
-

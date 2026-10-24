@@ -5,7 +5,10 @@ const env = {
   port: Number(process.env.PORT) || 5000,
   mongoUri: (process.env.MONGODB_URI || process.env.MONGO_URI || "").trim(),
   jwtSecret: process.env.JWT_SECRET || "",
-  clientOrigins: (process.env.CLIENT_ORIGINS || "").split(",").map((origin) => origin.trim()).filter(Boolean),
+  clientOrigins: (process.env.CLIENT_ORIGINS || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
   adminEmail: process.env.ADMIN_EMAIL?.trim().toLowerCase(),
   adminPassword: process.env.ADMIN_PASSWORD,
   isProduction,

@@ -40,8 +40,10 @@ const rows = results.map(({ file, beforeBytes, outputName, afterBytes }) => ({
   "Ảnh gốc": file,
   "Trước (KB)": (beforeBytes / 1024).toFixed(1),
   "Ảnh WebP": outputName,
-  "Sau (KB)": (afterBytes / 1024).toFixed(1)
+  "Sau (KB)": (afterBytes / 1024).toFixed(1),
 }));
 console.table(rows);
-console.log(`Tổng: ${(totalBefore / 1024 / 1024).toFixed(2)} MiB → ${(totalAfter / 1024 / 1024).toFixed(2)} MiB (${((1 - totalAfter / totalBefore) * 100).toFixed(1)}% giảm).`);
+console.log(
+  `Tổng: ${(totalBefore / 1024 / 1024).toFixed(2)} MiB → ${(totalAfter / 1024 / 1024).toFixed(2)} MiB (${((1 - totalAfter / totalBefore) * 100).toFixed(1)}% giảm).`,
+);
 console.log(`Ảnh gốc được giữ nguyên tại ${sourceDirectory}; ảnh đã tối ưu nằm ở ${outputDirectory}.`);

@@ -3,9 +3,7 @@ const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
 const requireAuth = asyncHandler(async (req, res, next) => {
-  const token = req.headers.authorization?.startsWith("Bearer ")
-    ? req.headers.authorization.slice(7)
-    : "";
+  const token = req.headers.authorization?.startsWith("Bearer ") ? req.headers.authorization.slice(7) : "";
   if (!token) return res.status(401).json({ message: "Vui lòng đăng nhập để tiếp tục." });
 
   let claims;

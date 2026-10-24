@@ -20,17 +20,39 @@ export default function AdminPage() {
 
 function AdminApp() {
   const dashboard = useAdminDashboard();
-  const { token, overview, overviewLoading, modalProduct, setModalProduct, selectedOrder, setSelectedOrder, saving, confirm, setConfirm, handleLogout, saveProduct, applyPaymentStatus, changeOrderStatus, openLowStockProduct } = dashboard;
+  const {
+    token,
+    overview,
+    overviewLoading,
+    modalProduct,
+    setModalProduct,
+    selectedOrder,
+    setSelectedOrder,
+    saving,
+    confirm,
+    setConfirm,
+    handleLogout,
+    saveProduct,
+    applyPaymentStatus,
+    changeOrderStatus,
+    openLowStockProduct,
+  } = dashboard;
   return (
     <Box mih="100vh" bg="gray.0" className="admin-ui">
       <Box c="dark.7" py="sm" className="admin-topbar">
         <Container size="xl">
           <Group justify="space-between">
             <Group gap="xs">
-              <Text fw={800} size="lg">QN-Mobiles</Text>
-              <Badge variant="light" color="blue">Quản trị</Badge>
+              <Text fw={800} size="lg">
+                QN-Mobiles
+              </Text>
+              <Badge variant="light" color="blue">
+                Quản trị
+              </Badge>
             </Group>
-            <Text component={Link} to="/" size="sm" c="gray.3">← Quay lại cửa hàng</Text>
+            <Text component={Link} to="/" size="sm" c="gray.3">
+              ← Quay lại cửa hàng
+            </Text>
           </Group>
         </Container>
       </Box>
@@ -40,9 +62,13 @@ function AdminApp() {
             <Group justify="space-between" align="flex-start">
               <div>
                 <Title order={2}>Tổng quan cửa hàng</Title>
-                <Text c="dimmed" size="sm">Quản lý tồn kho và theo dõi đơn hàng.</Text>
+                <Text c="dimmed" size="sm">
+                  Quản lý tồn kho và theo dõi đơn hàng.
+                </Text>
               </div>
-              <Button variant="default" size="xs" onClick={handleLogout}>Đăng xuất</Button>
+              <Button variant="default" size="xs" onClick={handleLogout}>
+                Đăng xuất
+              </Button>
             </Group>
             <AdminOverview overview={overview} loading={overviewLoading} onOpenProduct={openLowStockProduct} />
             <AdminManagement {...dashboard} />
@@ -50,9 +76,19 @@ function AdminApp() {
         )}
       </Container>
       {modalProduct !== undefined && (
-        <ProductModal product={modalProduct} saving={saving} onClose={() => setModalProduct(undefined)} onSave={saveProduct} />
+        <ProductModal
+          product={modalProduct}
+          saving={saving}
+          onClose={() => setModalProduct(undefined)}
+          onSave={saveProduct}
+        />
       )}
-      <OrderDrawer order={selectedOrder} onClose={() => setSelectedOrder(null)} onStatus={changeOrderStatus} onPaymentStatus={applyPaymentStatus} />
+      <OrderDrawer
+        order={selectedOrder}
+        onClose={() => setSelectedOrder(null)}
+        onStatus={changeOrderStatus}
+        onPaymentStatus={applyPaymentStatus}
+      />
       <ConfirmModal confirm={confirm} onClose={() => setConfirm(null)} />
     </Box>
   );

@@ -11,6 +11,12 @@ router.post("/seed", requireAuth, requireAdmin, controller.seed);
 router.get("/:id", validateObjectId("id", "Mã sản phẩm không hợp lệ."), controller.get);
 router.post("/", requireAuth, requireAdmin, controller.create);
 router.patch("/:id", requireAuth, requireAdmin, validateObjectId("id", "Mã sản phẩm không hợp lệ."), controller.update);
-router.delete("/:id", requireAuth, requireAdmin, validateObjectId("id", "Mã sản phẩm không hợp lệ."), controller.remove);
+router.delete(
+  "/:id",
+  requireAuth,
+  requireAdmin,
+  validateObjectId("id", "Mã sản phẩm không hợp lệ."),
+  controller.remove,
+);
 
 module.exports = router;

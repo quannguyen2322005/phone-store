@@ -10,7 +10,7 @@ export function useCart(setToast, cartOpen) {
     changes: {},
     unavailableItems: [],
     checked: cart.length === 0,
-    syncing: cart.length > 0
+    syncing: cart.length > 0,
   }));
   const cartRef = useRef(cart);
   const initialCartCheck = useRef(false);
@@ -46,7 +46,13 @@ export function useCart(setToast, cartOpen) {
         const priceChanged = current.price !== item.price;
         const stockChanged = current.stock !== item.stock;
         if (priceChanged || stockChanged) changed = true;
-        const updated = { ...item, name: current.name || item.name, image: current.image || item.image, price: current.price, stock: current.stock };
+        const updated = {
+          ...item,
+          name: current.name || item.name,
+          image: current.image || item.image,
+          price: current.price,
+          stock: current.stock,
+        };
         if (current.stock < 1) {
           unavailableItems.push({ ...updated, quantity: 0 });
           changed = true;
@@ -55,24 +61,32 @@ export function useCart(setToast, cartOpen) {
         const quantityReduced = item.quantity > current.stock;
         if (quantityReduced) changed = true;
         reconciled.set(item.key, { ...updated, quantity: quantityReduced ? current.stock : item.quantity });
-        if (priceChanged || stockChanged || quantityReduced) changes[item.key] = { priceChanged, stockChanged, quantityReduced };
+        if (priceChanged || stockChanged || quantityReduced)
+          changes[item.key] = { priceChanged, stockChanged, quantityReduced };
       });
 
-      setCart((current) => current.flatMap((item) => {
-        if (!snapshotKeys.has(item.key)) return [item];
-        const updated = reconciled.get(item.key);
-        return updated ? [updated] : [];
-      }));
+      setCart((current) =>
+        current.flatMap((item) => {
+          if (!snapshotKeys.has(item.key)) return [item];
+          const updated = reconciled.get(item.key);
+          return updated ? [updated] : [];
+        }),
+      );
       setCartSync({
         message: changed ? "Giá hoặc tồn kho một số sản phẩm đã thay đổi, giỏ hàng đã được cập nhật." : "",
         changes,
         unavailableItems,
         checked: true,
-        syncing: false
+        syncing: false,
       });
       return true;
     } catch {
-      setCartSync((current) => ({ ...current, message: "Chưa thể kiểm tra giá và tồn kho. Vui lòng thử lại.", checked: false, syncing: false }));
+      setCartSync((current) => ({
+        ...current,
+        message: "Chưa thể kiểm tra giá và tồn kho. Vui lòng thử lại.",
+        checked: false,
+        syncing: false,
+      }));
       return false;
     }
   }
@@ -115,16 +129,28 @@ export function useCart(setToast, cartOpen) {
       return false;
     }
     setCart((current) => {
-      if (current.some((item) => item.key === key)) return current.map((item) => item.key === key ? { ...item, quantity: item.quantity + quantity } : item);
+      if (current.some((item) => item.key === key))
+        return current.map((item) => (item.key === key ? { ...item, quantity: item.quantity + quantity } : item));
       const item = {
-        key, productId: product._id, variantId: variant._id, name: product.name, brand: product.brand,
-        image: productImageSource(product.name), storage: variant.storage, color: variant.color,
-        price: variant.price, stock: variant.stock, quantity
+        key,
+        productId: product._id,
+        variantId: variant._id,
+        name: product.name,
+        brand: product.brand,
+        image: productImageSource(product.name),
+        storage: variant.storage,
+        color: variant.color,
+        price: variant.price,
+        stock: variant.stock,
+        quantity,
       };
       return [...current, item];
     });
     setCartSync((current) => ({ ...current, checked: false }));
-    setToast({ message: quantity === 1 ? `Đã thêm ${product.name} vào giỏ hàng.` : `Đã thêm ${quantity} ${product.name} vào giỏ hàng.` });
+    setToast({
+      message:
+        quantity === 1 ? `Đã thêm ${product.name} vào giỏ hàng.` : `Đã thêm ${quantity} ${product.name} vào giỏ hàng.`,
+    });
     return true;
   }
 
@@ -135,16 +161,21 @@ export function useCart(setToast, cartOpen) {
       setToast({ message: "Số lượng trong giỏ đã đạt tồn kho hiện tại.", error: true });
       return;
     }
-    setCart((current) => current.flatMap((item) => {
-      if (item.key !== key) return [item];
-      const quantity = item.quantity + difference;
-      if (quantity <= 0) return [];
-      return [{ ...item, quantity }];
-    }));
+    setCart((current) =>
+      current.flatMap((item) => {
+        if (item.key !== key) return [item];
+        const quantity = item.quantity + difference;
+        if (quantity <= 0) return [];
+        return [{ ...item, quantity }];
+      }),
+    );
   }
 
   function removeUnavailable(key) {
-    setCartSync((current) => ({ ...current, unavailableItems: current.unavailableItems.filter((item) => item.key !== key) }));
+    setCartSync((current) => ({
+      ...current,
+      unavailableItems: current.unavailableItems.filter((item) => item.key !== key),
+    }));
   }
 
   function clearCartSync() {

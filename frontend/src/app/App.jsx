@@ -19,16 +19,10 @@ const AdminPage = lazy(() => import("../admin/pages/AdminPage.jsx"));
 function App() {
   const [cartOpen, setCartOpen] = useState(window.location.hash === "#cart");
   const [toast, setToast] = useState(null);
-  const {
-    cart,
-    setCart,
-    cartSync,
-    refreshCart,
-    addToCart,
-    adjustCart,
-    removeUnavailable,
-    clearCartSync
-  } = useCart(setToast, cartOpen);
+  const { cart, setCart, cartSync, refreshCart, addToCart, adjustCart, removeUnavailable, clearCartSync } = useCart(
+    setToast,
+    cartOpen,
+  );
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -73,11 +67,44 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/order-success/:code" element={<OrderSuccessPage />} />
         <Route path="/order-lookup" element={<OrderLookupPage />} />
-        <Route path="/" element={<StorePage addProductById={addProductById} setToast={setToast} onOpenCart={openCart} />} />
+        <Route
+          path="/"
+          element={<StorePage addProductById={addProductById} setToast={setToast} onOpenCart={openCart} />}
+        />
         <Route path="/about" element={<AboutPage onOpenCart={openCart} />} />
         <Route path="/about.html" element={<AboutPage onOpenCart={openCart} />} />
-        <Route path="/admin" element={<ProtectedRoute admin><Suspense fallback={<main className="container page-shell"><div className="empty-state">Đang tải trang quản trị...</div></main>}><AdminPage /></Suspense></ProtectedRoute>} />
-        <Route path="/admin.html" element={<ProtectedRoute admin><Suspense fallback={<main className="container page-shell"><div className="empty-state">Đang tải trang quản trị...</div></main>}><AdminPage /></Suspense></ProtectedRoute>} />
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute admin>
+              <Suspense
+                fallback={
+                  <main className="container page-shell">
+                    <div className="empty-state">Đang tải trang quản trị...</div>
+                  </main>
+                }
+              >
+                <AdminPage />
+              </Suspense>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin.html"
+          element={
+            <ProtectedRoute admin>
+              <Suspense
+                fallback={
+                  <main className="container page-shell">
+                    <div className="empty-state">Đang tải trang quản trị...</div>
+                  </main>
+                }
+              >
+                <AdminPage />
+              </Suspense>
+            </ProtectedRoute>
+          }
+        />
         <Route path="/product/:id" element={<ProductPage addToCart={addToCart} onOpenCart={openCart} />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
@@ -86,7 +113,10 @@ function App() {
           cart={cart}
           cartSync={cartSync}
           open={cartOpen}
-          onClose={() => { setCartOpen(false); if (location.hash === "#cart") navigate(location.pathname); }}
+          onClose={() => {
+            setCartOpen(false);
+            if (location.hash === "#cart") navigate(location.pathname);
+          }}
           onRefreshCart={refreshCart}
           onRemoveUnavailable={removeUnavailable}
           onClearCartSync={clearCartSync}
@@ -95,7 +125,11 @@ function App() {
           setToast={setToast}
         />
       )}
-      {toast && <div className={`toast is-visible${toast.error ? " error" : ""}`} role="status" aria-live="polite">{toast.message}</div>}
+      {toast && (
+        <div className={`toast is-visible${toast.error ? " error" : ""}`} role="status" aria-live="polite">
+          {toast.message}
+        </div>
+      )}
     </>
   );
 }

@@ -6,8 +6,15 @@ async function register(body) {
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const { password } = body;
-  if (!name || name.length > 100 || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-      || typeof password !== "string" || password.length < 8 || Buffer.byteLength(password, "utf8") > 72) {
+  if (
+    !name ||
+    name.length > 100 ||
+    email.length > 254 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    typeof password !== "string" ||
+    password.length < 8 ||
+    Buffer.byteLength(password, "utf8") > 72
+  ) {
     throw httpError(400, "Cần nhập họ tên (tối đa 100 ký tự), email hợp lệ và mật khẩu từ 8 đến 72 byte.");
   }
   if (await User.exists({ email })) throw httpError(409, "Email này đã được sử dụng.");

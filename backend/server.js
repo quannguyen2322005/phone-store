@@ -19,7 +19,7 @@ async function bootstrapAdmin() {
     return;
   }
   await User.create({ name: "Store Admin", email, password, role: "admin" });
-  console.log(`Đã tạo tài khoản Admin từ ADMIN_EMAIL=${email}`);
+  console.info(`Đã tạo tài khoản Admin từ ADMIN_EMAIL=${email}`);
 }
 
 async function start() {
@@ -28,7 +28,7 @@ async function start() {
   }
   await connectDatabase();
   await bootstrapAdmin();
-  app.listen(env.port, () => console.log(`Phone Store API đang chạy trên cổng ${env.port}`));
+  app.listen(env.port, () => console.info(`Phone Store API đang chạy trên cổng ${env.port}`));
 }
 
 if (require.main === module) {
