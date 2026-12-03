@@ -1,6 +1,6 @@
 function getSampleProducts() {
   const sampleImage = (name) =>
-    `/images/products/${name
+    `/images/products-optimized/${name
       .toLowerCase()
       .replace(/\+/g, " plus ")
       .normalize("NFKD")

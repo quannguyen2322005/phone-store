@@ -121,7 +121,11 @@ async function seedProducts() {
   const imageUpdates = await Product.bulkWrite(
     samples.map((sample) => ({
       updateOne: {
-        filter: { name: sample.name, images: { $in: LEGACY_SAMPLE_IMAGES } },
+        // Sửa ảnh mẫu cũ: link Unsplash chung hoặc đường dẫn /images/products/*.webp không tồn tại.
+        filter: {
+          name: sample.name,
+          images: { $in: [...LEGACY_SAMPLE_IMAGES, sample.images[0].replace("/products-optimized/", "/products/")] },
+        },
         update: { $set: { images: sample.images } },
       },
     })),

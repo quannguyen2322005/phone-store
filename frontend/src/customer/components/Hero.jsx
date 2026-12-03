@@ -91,6 +91,8 @@ export default function Hero() {
               {product ? (
                 <ProductImage
                   name={product.name}
+                  source={product.images?.[0]}
+                  sizes="(max-width: 700px) 70vw, 420px"
                   alt={product.name}
                   width="900"
                   height="900"

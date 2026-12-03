@@ -21,7 +21,15 @@ export default function ProductCard({ product, favorite, onFavorite, onAdd }) {
     >
       <div className="product-image">
         <Link to={`/product/${product._id}`} aria-label={`Xem ${product.name}`}>
-          <ProductImage name={product.name} alt={product.name} width="900" height="900" loading="lazy" />
+          <ProductImage
+            name={product.name}
+            source={product.images?.[0]}
+            alt={product.name}
+            width="800"
+            height="800"
+            loading="lazy"
+            sizes="(max-width: 700px) 46vw, (max-width: 980px) 33vw, 300px"
+          />
         </Link>
         {product.featured && <span className="product-badge">Nổi bật</span>}
         <button
