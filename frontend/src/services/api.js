@@ -64,6 +64,9 @@ export const api = {
   createOrder(order) {
     return request("/orders", { method: "POST", body: JSON.stringify(order) });
   },
+  getMyOrders(params) {
+    return request(`/orders/mine${queryString(params)}`);
+  },
   lookupOrder(params) {
     return request(`/orders/lookup${queryString(params)}`);
   },

@@ -11,6 +11,7 @@ import StorePage from "../customer/pages/StorePage.jsx";
 import ProductPage from "../customer/pages/ProductPage.jsx";
 import AboutPage from "../customer/pages/AboutPage.jsx";
 import NotFoundPage from "../customer/pages/NotFoundPage.jsx";
+import MyOrdersPage from "../customer/pages/MyOrdersPage.jsx";
 import CartDrawer from "../customer/components/CartDrawer.jsx";
 import { useCart } from "../hooks/useCart.js";
 import { useReducedMotion } from "../hooks/useReducedMotion.js";
@@ -53,6 +54,7 @@ function App() {
     if (location.pathname.startsWith("/product/")) return;
     if (location.pathname.startsWith("/admin")) document.title = "Quản lý cửa hàng — QN-Mobiles";
     else if (location.pathname.startsWith("/about")) document.title = "Giới thiệu — QN-Mobiles";
+    else if (location.pathname === "/orders") document.title = "Đơn hàng của tôi — QN-Mobiles";
     else document.title = "QN-Mobiles — Smartphone chính hãng";
   }, [location.pathname]);
 
@@ -78,52 +80,104 @@ function App() {
     <>
       <AnimatePresence mode="wait" initial={false}>
         <Routes location={location} key={location.pathname}>
-          <Route path="/login" element={<CustomerRoute><LoginPage /></CustomerRoute>} />
-          <Route path="/register" element={<CustomerRoute><RegisterPage /></CustomerRoute>} />
-          <Route path="/order-success/:code" element={<CustomerRoute><OrderSuccessPage /></CustomerRoute>} />
-          <Route path="/order-lookup" element={<CustomerRoute><OrderLookupPage /></CustomerRoute>} />
-        <Route
-          path="/"
-          element={
-            <CustomerRoute>
-              <StorePage addProductById={addProductById} setToast={setToast} onOpenCart={openCart} />
-            </CustomerRoute>
-          }
-        />
-        <Route path="/about" element={<CustomerRoute><AboutPage onOpenCart={openCart} /></CustomerRoute>} />
-        <Route path="/about.html" element={<CustomerRoute><AboutPage onOpenCart={openCart} /></CustomerRoute>} />
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute admin>
-              <Suspense
-                fallback={
-                  <main className="container page-shell">
-                    <div className="empty-state">Đang tải trang quản trị...</div>
-                  </main>
-                }
-              >
-                <AdminPage />
-              </Suspense>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin.html"
-          element={
-            <ProtectedRoute admin>
-              <Suspense
-                fallback={
-                  <main className="container page-shell">
-                    <div className="empty-state">Đang tải trang quản trị...</div>
-                  </main>
-                }
-              >
-                <AdminPage />
-              </Suspense>
-            </ProtectedRoute>
-          }
-        />
+          <Route
+            path="/login"
+            element={
+              <CustomerRoute>
+                <LoginPage />
+              </CustomerRoute>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <CustomerRoute>
+                <RegisterPage />
+              </CustomerRoute>
+            }
+          />
+          <Route
+            path="/order-success/:code"
+            element={
+              <CustomerRoute>
+                <OrderSuccessPage />
+              </CustomerRoute>
+            }
+          />
+          <Route
+            path="/order-lookup"
+            element={
+              <CustomerRoute>
+                <OrderLookupPage />
+              </CustomerRoute>
+            }
+          />
+          <Route
+            path="/orders"
+            element={
+              <ProtectedRoute>
+                <CustomerRoute>
+                  <MyOrdersPage onOpenCart={openCart} />
+                </CustomerRoute>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/"
+            element={
+              <CustomerRoute>
+                <StorePage addProductById={addProductById} setToast={setToast} onOpenCart={openCart} />
+              </CustomerRoute>
+            }
+          />
+          <Route
+            path="/about"
+            element={
+              <CustomerRoute>
+                <AboutPage onOpenCart={openCart} />
+              </CustomerRoute>
+            }
+          />
+          <Route
+            path="/about.html"
+            element={
+              <CustomerRoute>
+                <AboutPage onOpenCart={openCart} />
+              </CustomerRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute admin>
+                <Suspense
+                  fallback={
+                    <main className="container page-shell">
+                      <div className="empty-state">Đang tải trang quản trị...</div>
+                    </main>
+                  }
+                >
+                  <AdminPage />
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin.html"
+            element={
+              <ProtectedRoute admin>
+                <Suspense
+                  fallback={
+                    <main className="container page-shell">
+                      <div className="empty-state">Đang tải trang quản trị...</div>
+                    </main>
+                  }
+                >
+                  <AdminPage />
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/product/:id"
             element={
@@ -132,7 +186,14 @@ function App() {
               </CustomerRoute>
             }
           />
-          <Route path="*" element={<CustomerRoute><NotFoundPage /></CustomerRoute>} />
+          <Route
+            path="*"
+            element={
+              <CustomerRoute>
+                <NotFoundPage />
+              </CustomerRoute>
+            }
+          />
         </Routes>
       </AnimatePresence>
       {!location.pathname.startsWith("/admin") && (

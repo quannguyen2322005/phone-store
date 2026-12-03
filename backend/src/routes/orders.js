@@ -1,12 +1,13 @@
 const express = require("express");
-const { requireAuth, requireAdmin } = require("../middleware/auth");
+const { requireAuth, optionalAuth, requireAdmin } = require("../middleware/auth");
 const { validateObjectId } = require("../middleware/validate");
 const { orderRateLimit, orderLookupRateLimit } = require("../middleware/rateLimit");
 const controller = require("../controllers/orderController");
 
 const router = express.Router();
 
-router.post("/", orderRateLimit, controller.create);
+router.post("/", orderRateLimit, optionalAuth, controller.create);
+router.get("/mine", requireAuth, controller.mine);
 router.get("/lookup", orderLookupRateLimit, controller.lookup);
 router.get("/", requireAuth, requireAdmin, controller.list);
 router.patch(

@@ -38,9 +38,10 @@ async function send(path, { method = "GET", body, token } = {}) {
   return { response, data: await response.json() };
 }
 
-async function createOrder(quantity) {
+async function createOrder(quantity, token) {
   return send("/api/orders", {
     method: "POST",
+    token,
     body: {
       customer: { name: "Khách kiểm thử", phone: "0901234567", address: "Địa chỉ kiểm thử" },
       items: [{ productId: String(product._id), variantId, quantity }],
@@ -189,4 +190,42 @@ test("admin-only product creation", async () => {
   assert.equal(adminCreation.data.product.name, payload.name);
   assert.equal(adminCreation.data.product.stock, 3);
   assert.equal(adminCreation.data.product.salePrice, 8000000);
+});
+
+test("lịch sử đơn chỉ trả đơn của chính tài khoản đặt", async () => {
+  const unauthenticated = await send("/api/orders/mine");
+  assert.equal(unauthenticated.response.status, 401);
+
+  const ownOrder = await createOrder(1, customerToken);
+  assert.equal(ownOrder.response.status, 201);
+  const guestOrder = await createOrder(1);
+  assert.equal(guestOrder.response.status, 201);
+  // Token sai không được chặn việc mua hàng; đơn được tạo như khách vãng lai.
+  const invalidTokenOrder = await createOrder(1, "token-khong-hop-le");
+  assert.equal(invalidTokenOrder.response.status, 201);
+  const adminOrder = await createOrder(1, adminToken);
+  assert.equal(adminOrder.response.status, 201);
+
+  const customerHistory = await send("/api/orders/mine", { token: customerToken });
+  assert.equal(customerHistory.response.status, 200);
+  assert.deepEqual(
+    customerHistory.data.orders.map((order) => order.code),
+    [ownOrder.data.order.code],
+  );
+  assert.equal(customerHistory.data.pagination.total, 1);
+  assert.equal(customerHistory.data.orders[0].items[0].quantity, 1);
+  assert.equal(customerHistory.data.orders[0].items[0].productId, String(product._id));
+
+  const adminHistory = await send("/api/orders/mine", { token: adminToken });
+  assert.deepEqual(
+    adminHistory.data.orders.map((order) => order.code),
+    [adminOrder.data.order.code],
+  );
+
+  const [guest, invalid] = await Promise.all([
+    Order.findById(guestOrder.data.order._id),
+    Order.findById(invalidTokenOrder.data.order._id),
+  ]);
+  assert.equal(guest.user, null);
+  assert.equal(invalid.user, null);
 });

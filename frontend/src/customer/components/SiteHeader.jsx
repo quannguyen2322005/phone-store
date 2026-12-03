@@ -98,6 +98,9 @@ export default function SiteHeader({ cartCount, onOpenCart, searchValue = "" }) 
                     <span className="mobile-user-name" title={user.name}>
                       {user.name}
                     </span>
+                    <Link to="/orders" onClick={() => setMenuOpen(false)}>
+                      Đơn hàng của tôi
+                    </Link>
                     <button
                       type="button"
                       onClick={() => {
@@ -126,9 +129,12 @@ export default function SiteHeader({ cartCount, onOpenCart, searchValue = "" }) 
                 <span className="account-placeholder" aria-hidden="true" />
               ) : user ? (
                 <div className="header-account">
-                  <span className="header-user-name" title={user.name}>
-                    {user.name}
-                  </span>
+                  <Link className="header-link" to="/orders" aria-label="Đơn hàng của tôi">
+                    <UserIcon />
+                    <span className="header-user-name" title={user.name}>
+                      {user.name}
+                    </span>
+                  </Link>
                   <button className="header-logout" type="button" onClick={logout} aria-label="Đăng xuất">
                     Đăng xuất
                   </button>

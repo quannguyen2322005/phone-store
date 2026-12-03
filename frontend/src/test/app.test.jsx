@@ -6,6 +6,7 @@ import { money } from "../utils/format.js";
 import { readSavedCart, CART_KEY } from "../utils/cart.js";
 import { productImageSource, slugify } from "../utils/images.js";
 import CartDrawer from "../customer/components/CartDrawer.jsx";
+import { AuthProvider } from "../context/AuthContext.jsx";
 import { useCart } from "../hooks/useCart.js";
 
 vi.mock("../components/ProductImage.jsx", () => ({
@@ -20,22 +21,24 @@ function CartHarness() {
   const { cart, setCart, cartSync, adjustCart, addToCart, clearCartSync } = useCart(setToast, false);
   return (
     <MemoryRouter>
-      <button type="button" onClick={() => addToCart(product, variant)}>
-        Thêm iPhone
-      </button>
-      <CartDrawer
-        cart={cart}
-        cartSync={cartSync}
-        open
-        onClose={() => {}}
-        adjustCart={adjustCart}
-        setCart={setCart}
-        setToast={setToast}
-        onRefreshCart={async () => true}
-        onRemoveUnavailable={() => {}}
-        onClearCartSync={clearCartSync}
-      />
-      {toast?.message && <p>{toast.message}</p>}
+      <AuthProvider>
+        <button type="button" onClick={() => addToCart(product, variant)}>
+          Thêm iPhone
+        </button>
+        <CartDrawer
+          cart={cart}
+          cartSync={cartSync}
+          open
+          onClose={() => {}}
+          adjustCart={adjustCart}
+          setCart={setCart}
+          setToast={setToast}
+          onRefreshCart={async () => true}
+          onRemoveUnavailable={() => {}}
+          onClearCartSync={clearCartSync}
+        />
+        {toast?.message && <p>{toast.message}</p>}
+      </AuthProvider>
     </MemoryRouter>
   );
 }

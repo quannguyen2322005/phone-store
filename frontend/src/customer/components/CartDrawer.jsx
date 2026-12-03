@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext.jsx";
 import { motion } from "motion/react";
 import { api } from "../../services/api.js";
 import { money } from "../../utils/format.js";
@@ -20,6 +21,7 @@ export default function CartDrawer({
   onRemoveUnavailable,
   onClearCartSync,
 }) {
+  const { user } = useAuth();
   const [deliveryMethod, setDeliveryMethod] = useState("delivery");
   const [paymentMethod, setPaymentMethod] = useState("COD");
   const [submitting, setSubmitting] = useState(false);
@@ -251,11 +253,25 @@ export default function CartDrawer({
         </div>
         <form
           className={`checkout-form${cart.length || cartSync.unavailableItems.length ? "" : " hidden"}`}
-          key={formKey}
+          key={`${formKey}-${user?.id || "guest"}`}
           noValidate
           onSubmit={checkout}
         >
           <h3>Thông tin nhận hàng</h3>
+          <p className="checkout-account-note">
+            {user ? (
+              <>
+                Đơn sẽ được lưu vào tài khoản <strong>{user.name}</strong>.
+              </>
+            ) : (
+              <>
+                <Link to="/login" onClick={onClose}>
+                  Đăng nhập
+                </Link>{" "}
+                để theo dõi đơn hàng trong tài khoản.
+              </>
+            )}
+          </p>
           <div className="form-grid">
             <div className="form-field">
               <label htmlFor="customer-name">Họ và tên *</label>
@@ -265,6 +281,7 @@ export default function CartDrawer({
                 required
                 maxLength="100"
                 autoComplete="name"
+                defaultValue={user?.name || ""}
                 ref={(element) => {
                   fieldRefs.current.name = element;
                 }}
@@ -308,6 +325,7 @@ export default function CartDrawer({
                 type="email"
                 maxLength="254"
                 autoComplete="email"
+                defaultValue={user?.email || ""}
                 ref={(element) => {
                   fieldRefs.current.email = element;
                 }}

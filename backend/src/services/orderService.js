@@ -28,7 +28,7 @@ async function createOrderWithCode(orderData) {
   throw new Error("Không thể tạo mã đơn hàng.");
 }
 
-async function createOrder(body) {
+async function createOrder(body, userId = null) {
   const { customer, items, deliveryMethod, paymentMethod, note } = body;
   const customerName = typeof customer?.name === "string" ? customer.name.trim() : "";
   const customerPhone = typeof customer?.phone === "string" ? customer.phone.trim() : "";
@@ -110,6 +110,7 @@ async function createOrder(body) {
     }
     const subtotal = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
     const order = await createOrderWithCode({
+      user: userId,
       customer: { name: customerName, phone: customerPhone, email: customerEmail, address: customerAddress },
       items: orderItems,
       subtotal,
@@ -189,6 +190,48 @@ async function lookupOrder(query) {
         address: maskText(order.customer.address),
       },
     },
+  };
+}
+
+const MY_ORDER_FIELDS =
+  "code createdAt status paymentStatus paymentMethod deliveryMethod items.product items.productName items.image items.storage items.color items.quantity items.price total customer.name customer.phone customer.address";
+
+// Đơn hàng của chính tài khoản đang đăng nhập, mới nhất trước.
+async function listMyOrders(userId, query = {}) {
+  const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
+  const limit = Math.min(20, Math.max(1, Number.parseInt(query.limit, 10) || 10));
+  const filter = { user: userId };
+  const [orders, total] = await Promise.all([
+    Order.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .select(MY_ORDER_FIELDS)
+      .lean(),
+    Order.countDocuments(filter),
+  ]);
+  return {
+    orders: orders.map((order) => ({
+      id: String(order._id),
+      code: order.code || String(order._id).slice(-8).toUpperCase(),
+      createdAt: order.createdAt,
+      status: order.status,
+      paymentStatus: order.paymentStatus,
+      paymentMethod: order.paymentMethod,
+      deliveryMethod: order.deliveryMethod,
+      items: order.items.map((item) => ({
+        productId: String(item.product),
+        name: item.productName,
+        image: item.image,
+        storage: item.storage,
+        color: item.color,
+        quantity: item.quantity,
+        price: item.price,
+      })),
+      total: order.total,
+      customer: order.customer,
+    })),
+    pagination: { page, limit, total, pages: Math.ceil(total / limit) },
   };
 }
 
@@ -288,4 +331,4 @@ async function updateStatus(id, status) {
   return { order: await Order.findById(order._id) };
 }
 
-module.exports = { createOrder, lookupOrder, listOrders, updatePaymentStatus, updateStatus };
+module.exports = { createOrder, lookupOrder, listOrders, listMyOrders, updatePaymentStatus, updateStatus };

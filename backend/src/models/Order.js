@@ -18,6 +18,8 @@ const orderItemSchema = new mongoose.Schema(
 const orderSchema = new mongoose.Schema(
   {
     code: { type: String, unique: true, sparse: true, match: ORDER_CODE_PATTERN },
+    // Tài khoản đặt đơn; null với khách vãng lai và các đơn tạo trước khi có lịch sử đơn hàng.
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },
     customer: {
       name: { type: String, required: true, trim: true, maxlength: 100 },
       phone: { type: String, required: true, trim: true, maxlength: 20 },

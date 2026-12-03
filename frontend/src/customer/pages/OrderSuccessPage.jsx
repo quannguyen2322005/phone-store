@@ -3,11 +3,13 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../services/api.js";
 import { money } from "../../utils/format.js";
 import { STORE_CONTACT } from "../../utils/store.js";
+import { useAuth } from "../../context/AuthContext.jsx";
 
 const BANK_INFO = import.meta.env.VITE_BANK_INFO?.trim();
 
 export default function OrderSuccessPage() {
   const { code: routeCode } = useParams();
+  const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [order, setOrder] = useState(location.state?.order || null);
@@ -182,13 +184,19 @@ export default function OrderSuccessPage() {
             <Link className="button" to="/">
               Tiếp tục mua sắm
             </Link>
-            <button
-              className="button secondary"
-              type="button"
-              onClick={() => navigate("/order-lookup", { state: { code: orderCode } })}
-            >
-              Tra cứu đơn khác
-            </button>
+            {user ? (
+              <Link className="button secondary" to="/orders">
+                Xem đơn hàng của tôi
+              </Link>
+            ) : (
+              <button
+                className="button secondary"
+                type="button"
+                onClick={() => navigate("/order-lookup", { state: { code: orderCode } })}
+              >
+                Tra cứu đơn khác
+              </button>
+            )}
           </div>
         </section>
       </main>
