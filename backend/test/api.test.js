@@ -229,3 +229,84 @@ test("lịch sử đơn chỉ trả đơn của chính tài khoản đặt", asy
   assert.equal(guest.user, null);
   assert.equal(invalid.user, null);
 });
+
+// PNG 1x1 hợp lệ.
+const PNG_PIXEL = Buffer.from(
+  "89504e470d0a1a0a0000000d4948445200000001000000010806000000" +
+    "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082",
+  "hex",
+);
+
+async function uploadImage(body, { token, contentType = "image/png" } = {}) {
+  const response = await fetch(`${baseUrl}/api/products/images`, {
+    method: "POST",
+    headers: { "Content-Type": contentType, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body,
+  });
+  return { response, data: await response.json() };
+}
+
+test("chỉ Admin tải được ảnh hợp lệ và ảnh được phục vụ lại đúng nội dung", async () => {
+  const guest = await uploadImage(PNG_PIXEL);
+  assert.equal(guest.response.status, 401);
+  const customer = await uploadImage(PNG_PIXEL, { token: customerToken });
+  assert.equal(customer.response.status, 403);
+
+  const fakePng = await uploadImage(Buffer.from("<svg onload=alert(1)></svg>"), { token: adminToken });
+  assert.equal(fakePng.response.status, 415);
+  const svg = await uploadImage(Buffer.from("<svg></svg>"), { token: adminToken, contentType: "image/svg+xml" });
+  assert.equal(svg.response.status, 415);
+  const tooLarge = await uploadImage(Buffer.concat([PNG_PIXEL, Buffer.alloc(2 * 1024 * 1024)]), {
+    token: adminToken,
+  });
+  assert.equal(tooLarge.response.status, 413);
+  assert.equal(tooLarge.data.message, "Ảnh vượt quá 2MB.");
+
+  const uploaded = await uploadImage(PNG_PIXEL, { token: adminToken });
+  assert.equal(uploaded.response.status, 201);
+  assert.match(uploaded.data.url, /^\/api\/images\/[a-f0-9]{24}$/);
+
+  const served = await fetch(`${baseUrl}${uploaded.data.url}`);
+  assert.equal(served.status, 200);
+  assert.equal(served.headers.get("content-type"), "image/png");
+  assert.match(served.headers.get("cache-control"), /immutable/);
+  assert.equal(served.headers.get("cross-origin-resource-policy"), "cross-origin");
+  assert.deepEqual(Buffer.from(await served.arrayBuffer()), PNG_PIXEL);
+
+  const missing = await fetch(`${baseUrl}/api/images/${new mongoose.Types.ObjectId()}`);
+  assert.equal(missing.status, 404);
+});
+
+test("gỡ ảnh khỏi sản phẩm hoặc xóa sản phẩm thì xóa ảnh không còn dùng", async () => {
+  const ImageAsset = require("../src/models/ImageAsset");
+  const [first, second] = await Promise.all([
+    uploadImage(PNG_PIXEL, { token: adminToken }),
+    uploadImage(PNG_PIXEL, { token: adminToken }),
+  ]);
+  const created = await send("/api/products", {
+    method: "POST",
+    token: adminToken,
+    body: {
+      name: "Sản phẩm có ảnh tải lên",
+      brand: "XIAOMI",
+      images: [first.data.url, second.data.url],
+      variants: [{ storage: "128GB", color: "Đen", price: 1000000, originalPrice: 1000000, stock: 1 }],
+    },
+  });
+  assert.equal(created.response.status, 201);
+  const productId = created.data.product._id;
+  const idOf = (url) => url.split("/").pop();
+
+  const updated = await send(`/api/products/${productId}`, {
+    method: "PATCH",
+    token: adminToken,
+    body: { images: [second.data.url] },
+  });
+  assert.equal(updated.response.status, 200);
+  assert.equal(await ImageAsset.exists({ _id: idOf(first.data.url) }), null);
+  assert.ok(await ImageAsset.exists({ _id: idOf(second.data.url) }));
+
+  const removed = await send(`/api/products/${productId}`, { method: "DELETE", token: adminToken });
+  assert.equal(removed.response.status, 200);
+  assert.equal(await ImageAsset.exists({ _id: idOf(second.data.url) }), null);
+});

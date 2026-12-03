@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   Button,
   ColorInput,
+  FileButton,
   Group,
   Image,
   Modal,
@@ -17,10 +18,14 @@ import {
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { BRAND_OPTIONS, SPEC_FIELDS, newVariant, toForm } from "../data.js";
+import { api } from "../../services/api.js";
+import { ACCEPTED_IMAGE_TYPES, prepareProductImage } from "../../utils/productImageUpload.js";
 
 export default function ProductModal({ product, saving, onClose, onSave }) {
   const [form, setForm] = useState(() => toForm(product));
   const [errors, setErrors] = useState({});
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
   const isMobile = useMediaQuery("(max-width: 48em)");
   const setField = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -48,6 +53,26 @@ export default function ProductModal({ product, saving, onClose, onSave }) {
       Object.fromEntries(Object.entries(current).filter(([field]) => !field.startsWith(`variant-${key}-`))),
     );
   };
+
+  // Xử lý và tải lần lượt từng ảnh; ảnh lỗi không chặn các ảnh còn lại.
+  async function uploadImages(files) {
+    const list = (Array.isArray(files) ? files : [files]).filter(Boolean);
+    if (!list.length) return;
+    setUploading(true);
+    setUploadError("");
+    const failures = [];
+    for (const file of list) {
+      try {
+        const blob = await prepareProductImage(file);
+        const { url } = await api.uploadProductImage(blob);
+        setForm((current) => ({ ...current, images: [...current.images.filter((item) => item.trim()), url] }));
+      } catch (error) {
+        failures.push(`${file.name}: ${error.message}`);
+      }
+    }
+    setUploadError(failures.join(" "));
+    setUploading(false);
+  }
 
   function submit(event) {
     event.preventDefault();
@@ -133,10 +158,28 @@ export default function ProductModal({ product, saving, onClose, onSave }) {
               <Text fw={600} size="sm">
                 Ảnh sản phẩm
               </Text>
-              <Button variant="light" size="xs" onClick={() => setField("images", [...form.images, ""])}>
-                + Thêm URL ảnh
-              </Button>
+              <Group gap="xs">
+                <FileButton onChange={uploadImages} accept={ACCEPTED_IMAGE_TYPES.join(",")} multiple>
+                  {(props) => (
+                    <Button {...props} size="xs" loading={uploading}>
+                      Tải ảnh lên
+                    </Button>
+                  )}
+                </FileButton>
+                <Button variant="light" size="xs" onClick={() => setField("images", [...form.images, ""])}>
+                  + Thêm URL ảnh
+                </Button>
+              </Group>
             </Group>
+            <Text size="xs" c="dimmed" mb="xs">
+              JPG, PNG hoặc WebP. Ảnh được tự cắt viền, căn giữa trên nền trắng 800×800 trước khi tải lên. Ảnh đầu tiên
+              là ảnh đại diện.
+            </Text>
+            {uploadError && (
+              <Text size="xs" c="red" mb="xs" role="alert">
+                {uploadError}
+              </Text>
+            )}
             {form.images.map((image, index) => (
               <Group key={index} align="flex-start" wrap="nowrap" mb="xs">
                 <div style={{ flex: 1 }}>
@@ -312,7 +355,7 @@ function ImagePreview({ src }) {
   return (
     <Group gap="xs" mt="xs" align="center" wrap="nowrap">
       <Image
-        src={src}
+        src={api.assetUrl(src)}
         alt="Ảnh xem trước sản phẩm"
         w={56}
         h={56}

@@ -3,6 +3,7 @@ const Product = require("../models/Product");
 const Order = require("../models/Order");
 const { getSampleProducts } = require("./sampleProducts");
 const { httpError } = require("../utils/httpError");
+const { deleteUnusedImages } = require("./imageService");
 
 const EDITABLE_FIELDS = ["name", "brand", "category", "variants", "specs", "images", "description", "featured"];
 const LEGACY_SAMPLE_IMAGES = [
@@ -13,6 +14,9 @@ const LEGACY_SAMPLE_IMAGES = [
   "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=900&q=85",
   "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=900&q=85",
 ];
+
+const productImageUrls = (product) =>
+  [...(product.images || []), ...(product.variants || []).map((variant) => variant.image)].filter(Boolean);
 
 function pickEditable(body = {}) {
   return Object.fromEntries(
@@ -156,8 +160,11 @@ async function createProduct(body) {
 async function updateProduct(id, body) {
   const product = await Product.findById(id);
   if (!product) throw httpError(404, "Không tìm thấy sản phẩm.");
+  const previousImages = productImageUrls(product);
   Object.assign(product, pickEditable(body));
   await product.save();
+  const currentImages = new Set(productImageUrls(product));
+  await deleteUnusedImages(previousImages.filter((url) => !currentImages.has(url)));
   return { product };
 }
 
@@ -166,6 +173,7 @@ async function deleteProduct(id) {
   if (openOrder) throw httpError(409, "Không thể xóa sản phẩm đang nằm trong đơn hàng chưa hoàn tất.");
   const product = await Product.findByIdAndDelete(id);
   if (!product) throw httpError(404, "Không tìm thấy sản phẩm.");
+  await deleteUnusedImages(productImageUrls(product));
   return { message: "Đã xóa sản phẩm." };
 }
 

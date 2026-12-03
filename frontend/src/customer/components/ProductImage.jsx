@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { api } from "../../services/api.js";
 import { productImageSource, productImageSrcSet } from "../../utils/images.js";
 
 const PLACEHOLDER = "/images/placeholder.svg";
@@ -7,9 +8,8 @@ const isLegacyImage = (source) => source.startsWith("https://images.unsplash.com
 
 export default function ProductImage({ name, alt, source, sizes, ...props }) {
   // Ưu tiên ảnh lưu trong dữ liệu; nếu lỗi thì thử ảnh theo tên sản phẩm, cuối cùng là ảnh giữ chỗ.
-  const candidates = [...new Set([source && !isLegacyImage(source) ? source : "", productImageSource(name)])].filter(
-    Boolean,
-  );
+  const stored = source && !isLegacyImage(source) ? api.assetUrl(source) : "";
+  const candidates = [...new Set([stored, productImageSource(name)])].filter(Boolean);
   const candidateKey = candidates.join("|");
   const [failedCount, setFailedCount] = useState(0);
   useEffect(() => setFailedCount(0), [candidateKey]);

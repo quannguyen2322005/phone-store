@@ -10,6 +10,7 @@ const authRoutes = require("./routes/auth");
 const productRoutes = require("./routes/products");
 const orderRoutes = require("./routes/orders");
 const adminRoutes = require("./routes/admin");
+const imageRoutes = require("./routes/images");
 
 const app = express();
 if (env.isProduction) {
@@ -27,12 +28,15 @@ app.use(
     },
   }),
 );
+// Ảnh được trình duyệt tải nhiều và cache lâu dài; không tính vào giới hạn tần suất của API.
+app.use("/api/images", imageRoutes.publicRouter);
 app.use("/api", apiRateLimit);
 app.use(express.json({ limit: "1mb" }));
 app.use(validateJsonBody);
 
 app.get("/api/health", (req, res) => res.json({ status: "ok" }));
 app.use("/api/auth", authRoutes);
+app.use("/api/products/images", imageRoutes.uploadRouter);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/admin", adminRoutes);

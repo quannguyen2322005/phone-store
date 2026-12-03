@@ -55,7 +55,8 @@ frontend/
 - Giỏ hàng và yêu thích ở localStorage. Khi kiểm tra giỏ/đặt hàng, server là nguồn tin cậy cho giá và tồn kho.
 - Đặt đơn công khai; server tính tổng và trừ kho. Nếu request có token hợp lệ, đơn được gắn `Order.user` (khách vãng lai và token sai vẫn đặt được, `user` là `null`). Tra cứu bằng mã đơn và số điện thoại. Admin xem đơn, cập nhật trạng thái/thanh toán; hủy đơn hoàn kho một lần.
 - Khách đã đăng nhập xem đơn của chính mình tại `/orders` (API `GET /api/orders/mine`, có phân trang). Đơn đặt trước khi có tính năng này hoặc khi chưa đăng nhập chỉ tra cứu được bằng mã đơn.
-- Vai trò hiện có là `customer` và `admin`. Chưa có upload ảnh, cổng thanh toán hoặc quản lý staff.
+- Admin tải ảnh sản phẩm trong form sản phẩm: trình duyệt cắt viền, căn giữa trên nền trắng 800×800 và nén WebP rồi gửi `POST /api/products/images` (body ảnh thô, tối đa 2MB, kiểm tra chữ ký JPG/PNG/WebP). Ảnh lưu trong MongoDB (model `ImageAsset`, vì ổ đĩa Render không bền) và phục vụ công khai qua `GET /api/images/:id` (cache lâu dài, không tính rate limit). Ảnh bị gỡ khỏi sản phẩm hoặc thuộc sản phẩm đã xóa sẽ bị xóa nếu không còn sản phẩm nào dùng.
+- Vai trò hiện có là `customer` và `admin`. Chưa có cổng thanh toán hoặc quản lý staff.
 - Ảnh sản phẩm nằm ở `frontend/public/images/products-optimized/` (bản 800px và `-400` cho srcset), tạo bằng `npm run optimize:images` từ ảnh gốc trong `public/images/products/`. `Product.images` lưu đường dẫn tới ảnh đã tối ưu.
 - Dữ liệu và trạng thái cụ thể xem trong `backend/src/models/` và routes/services; không dựa vào mô hình tương lai trong ghi chú cũ.
 

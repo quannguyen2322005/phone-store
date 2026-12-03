@@ -9,9 +9,9 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || window.PHONE_STORE_AP
 
 async function request(path, options = {}) {
   const headers = new Headers(options.headers || {});
-  if (options.body && !(options.body instanceof FormData)) {
-    headers.set("Content-Type", "application/json");
-  }
+  // Body dạng chuỗi là JSON; Blob (ảnh tải lên) giữ Content-Type của chính nó.
+  if (typeof options.body === "string") headers.set("Content-Type", "application/json");
+  else if (options.body instanceof Blob && options.body.type) headers.set("Content-Type", options.body.type);
   const token = getAuthToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
@@ -42,6 +42,14 @@ function queryString(params = {}) {
 export const api = {
   get baseUrl() {
     return API_BASE_URL;
+  },
+  // Ảnh tải lên được phục vụ bởi API (/api/images/...); khi API ở domain khác thì thêm domain đó vào.
+  assetUrl(path) {
+    if (typeof path !== "string" || !path.startsWith("/api/") || !/^https?:\/\//.test(API_BASE_URL)) return path;
+    return `${API_BASE_URL.replace(/\/api$/, "")}${path}`;
+  },
+  uploadProductImage(blob) {
+    return request("/products/images", { method: "POST", body: blob });
   },
   login(email, password) {
     return request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
