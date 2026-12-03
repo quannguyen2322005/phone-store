@@ -5,7 +5,8 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { useReducedMotion } from "../../hooks/useReducedMotion.js";
 import { getMotionVariants, MOTION_DURATION } from "../../lib/motion.js";
 import { BRANDS, STORE_CONTACT } from "../../utils/store.js";
-import { CartIcon, SearchIcon, UserIcon } from "./icons.jsx";
+import { CartIcon, HeartIcon, SearchIcon, UserIcon } from "./icons.jsx";
+import { useFavorites } from "../../hooks/useFavorites.js";
 
 export default function SiteHeader({ cartCount, onOpenCart, searchValue = "" }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -13,6 +14,7 @@ export default function SiteHeader({ cartCount, onOpenCart, searchValue = "" }) 
   const location = useLocation();
   const [currentSearchParams] = useSearchParams();
   const { user, loading, logout } = useAuth();
+  const { favorites } = useFavorites();
   const shouldReduceMotion = useReducedMotion();
   const badgeVariants = getMotionVariants(shouldReduceMotion).scaleIn;
   const [search, setSearch] = useState(searchValue);
@@ -68,12 +70,74 @@ export default function SiteHeader({ cartCount, onOpenCart, searchValue = "" }) 
                 <SearchIcon />
               </button>
             </form>
+            <div className="header-utilities">
+              {loading ? (
+                <span className="account-placeholder" aria-hidden="true" />
+              ) : user ? (
+                <div className="header-account">
+                  <Link className="header-link" to="/orders" aria-label="Đơn hàng của tôi">
+                    <UserIcon />
+                    <span className="header-user-name" title={user.name}>
+                      {user.name}
+                    </span>
+                  </Link>
+                  <button className="header-logout" type="button" onClick={logout} aria-label="Đăng xuất">
+                    Đăng xuất
+                  </button>
+                </div>
+              ) : (
+                <div className="header-account">
+                  <Link className="header-link" to="/login" state={{ from: location }} aria-label="Đăng nhập">
+                    <UserIcon />
+                    <span>Đăng nhập</span>
+                  </Link>
+                  <Link className="header-register" to="/register">
+                    Đăng ký
+                  </Link>
+                </div>
+              )}
+              <Link
+                className="header-link favorites-link"
+                to="/favorites"
+                aria-label={`Sản phẩm yêu thích (${favorites.length})`}
+              >
+                <HeartIcon />
+                {favorites.length > 0 && <b className="favorites-badge">{favorites.length}</b>}
+              </Link>
+              <button className="header-link cart-trigger" type="button" onClick={onOpenCart} aria-label="Giỏ hàng">
+                <CartIcon />
+                <span>Giỏ hàng</span>
+                <AnimatePresence initial={false} mode="wait">
+                  <motion.b
+                    key={cartCount}
+                    className="cart-badge"
+                    variants={badgeVariants}
+                    initial="hidden"
+                    animate="visible"
+                    exit="hidden"
+                    transition={{ duration: shouldReduceMotion ? MOTION_DURATION.fast : MOTION_DURATION.normal }}
+                  >
+                    {cartCount}
+                  </motion.b>
+                </AnimatePresence>
+              </button>
+            </div>
+          </div>
+          <div className="header-sub">
+            <nav className="brand-nav" aria-label="Chọn thương hiệu">
+              <a href="/#products">Tất cả điện thoại</a>
+              {BRANDS.map(([brand, label]) => (
+                <a key={brand} href={`/?brand=${brand}#products`}>
+                  {brand === "APPLE" ? "iPhone" : label.replace(" / iPhone", "")}
+                </a>
+              ))}
+            </nav>
             <nav
               id="store-header-nav"
               className={`header-nav${menuOpen ? " is-open" : ""}`}
               aria-label="Điều hướng chính"
             >
-              <a href="/#products" onClick={() => setMenuOpen(false)}>
+              <a className="nav-phones" href="/#products" onClick={() => setMenuOpen(false)}>
                 Điện thoại
               </a>
               <Link to="/about" onClick={() => setMenuOpen(false)}>
@@ -124,59 +188,7 @@ export default function SiteHeader({ cartCount, onOpenCart, searchValue = "" }) 
                 )}
               </div>
             </nav>
-            <div className="header-utilities">
-              {loading ? (
-                <span className="account-placeholder" aria-hidden="true" />
-              ) : user ? (
-                <div className="header-account">
-                  <Link className="header-link" to="/orders" aria-label="Đơn hàng của tôi">
-                    <UserIcon />
-                    <span className="header-user-name" title={user.name}>
-                      {user.name}
-                    </span>
-                  </Link>
-                  <button className="header-logout" type="button" onClick={logout} aria-label="Đăng xuất">
-                    Đăng xuất
-                  </button>
-                </div>
-              ) : (
-                <div className="header-account">
-                  <Link className="header-link" to="/login" state={{ from: location }} aria-label="Đăng nhập">
-                    <UserIcon />
-                    <span>Đăng nhập</span>
-                  </Link>
-                  <Link className="header-register" to="/register">
-                    Đăng ký
-                  </Link>
-                </div>
-              )}
-              <button className="header-link cart-trigger" type="button" onClick={onOpenCart} aria-label="Giỏ hàng">
-                <CartIcon />
-                <span>Giỏ hàng</span>
-                <AnimatePresence initial={false} mode="wait">
-                  <motion.b
-                    key={cartCount}
-                    className="cart-badge"
-                    variants={badgeVariants}
-                    initial="hidden"
-                    animate="visible"
-                    exit="hidden"
-                    transition={{ duration: shouldReduceMotion ? MOTION_DURATION.fast : MOTION_DURATION.normal }}
-                  >
-                    {cartCount}
-                  </motion.b>
-                </AnimatePresence>
-              </button>
-            </div>
           </div>
-          <nav className="brand-nav" aria-label="Chọn thương hiệu">
-            <a href="/#products">Tất cả điện thoại</a>
-            {BRANDS.map(([brand, label]) => (
-              <a key={brand} href={`/?brand=${brand}#products`}>
-                {brand === "APPLE" ? "iPhone" : label.replace(" / iPhone", "")}
-              </a>
-            ))}
-          </nav>
         </div>
       </header>
     </>

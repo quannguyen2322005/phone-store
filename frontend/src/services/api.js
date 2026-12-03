@@ -75,6 +75,9 @@ export const api = {
   getMyOrders(params) {
     return request(`/orders/mine${queryString(params)}`);
   },
+  cancelMyOrder(id) {
+    return request(`/orders/mine/${encodeURIComponent(id)}/cancel`, { method: "POST" });
+  },
   lookupOrder(params) {
     return request(`/orders/lookup${queryString(params)}`);
   },

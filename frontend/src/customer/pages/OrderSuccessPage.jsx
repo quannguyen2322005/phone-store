@@ -4,8 +4,10 @@ import { api } from "../../services/api.js";
 import { money } from "../../utils/format.js";
 import { STORE_CONTACT } from "../../utils/store.js";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { buildVietQrUrl, readBankAccount } from "../../utils/vietqr.js";
 
 const BANK_INFO = import.meta.env.VITE_BANK_INFO?.trim();
+const BANK_ACCOUNT = readBankAccount();
 
 export default function OrderSuccessPage() {
   const { code: routeCode } = useParams();
@@ -170,7 +172,28 @@ export default function OrderSuccessPage() {
               <p>
                 Nội dung chuyển khoản: <strong>{orderCode}</strong>
               </p>
-              <p>{BANK_INFO || "Cửa hàng sẽ liên hệ gửi thông tin chuyển khoản."}</p>
+              {BANK_ACCOUNT ? (
+                <div className="payment-qr">
+                  <img
+                    src={buildVietQrUrl(BANK_ACCOUNT, { amount: order.total, content: orderCode })}
+                    alt={`Mã VietQR chuyển ${money(order.total)} cho đơn ${orderCode}`}
+                    width="240"
+                    height="240"
+                    loading="lazy"
+                  />
+                  <div>
+                    <p>Quét mã bằng ứng dụng ngân hàng; số tiền và nội dung đã được điền sẵn.</p>
+                    <p>
+                      Chủ tài khoản: <strong>{BANK_ACCOUNT.accountName}</strong>
+                      <br />
+                      Số tài khoản: <strong>{BANK_ACCOUNT.accountNumber}</strong>
+                    </p>
+                    {BANK_INFO && <p>{BANK_INFO}</p>}
+                  </div>
+                </div>
+              ) : (
+                <p>{BANK_INFO || "Cửa hàng sẽ liên hệ gửi thông tin chuyển khoản."}</p>
+              )}
             </aside>
           ) : (
             <p className="order-note">Bạn thanh toán khi nhận hàng.</p>

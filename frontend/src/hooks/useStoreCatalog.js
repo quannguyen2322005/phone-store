@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "../services/api.js";
 import { money } from "../utils/format.js";
 import { BRANDS } from "../utils/store.js";
+import { useFavorites } from "./useFavorites.js";
 
 export function useStoreCatalog({ setToast }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -33,14 +34,7 @@ export function useStoreCatalog({ setToast }) {
   const previousPage = useRef(filters.page);
   const previousUrlSearch = useRef(filters.search);
   const previousUrlPrice = useRef({ minPrice: filters.minPrice, maxPrice: filters.maxPrice });
-  const [favorites, setFavorites] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("quannguyenmobile-favorites") || "[]");
-    } catch (error) {
-      console.error("Không thể đọc danh sách yêu thích đã lưu:", error);
-      return [];
-    }
-  });
+  const { favorites, toggleFavorite: toggleSavedFavorite } = useFavorites();
 
   const updateQuery = useCallback(
     (updates, { replace = false, resetPage = true } = {}) => {
@@ -157,12 +151,8 @@ export function useStoreCatalog({ setToast }) {
   }, [filterDrawerOpen]);
 
   function toggleFavorite(id) {
-    const updated = favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id];
-    setFavorites(updated);
-    localStorage.setItem("quannguyenmobile-favorites", JSON.stringify(updated));
-    setToast({
-      message: updated.includes(id) ? "Đã thêm vào danh sách yêu thích." : "Đã bỏ khỏi danh sách yêu thích.",
-    });
+    const added = toggleSavedFavorite(id);
+    setToast({ message: added ? "Đã thêm vào danh sách yêu thích." : "Đã bỏ khỏi danh sách yêu thích." });
   }
   const totalPages = Math.max(1, pagination.pages || 1);
   const pages = getPaginationPages(filters.page, totalPages);

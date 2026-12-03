@@ -12,6 +12,7 @@ import ProductPage from "../customer/pages/ProductPage.jsx";
 import AboutPage from "../customer/pages/AboutPage.jsx";
 import NotFoundPage from "../customer/pages/NotFoundPage.jsx";
 import MyOrdersPage from "../customer/pages/MyOrdersPage.jsx";
+import FavoritesPage from "../customer/pages/FavoritesPage.jsx";
 import CartDrawer from "../customer/components/CartDrawer.jsx";
 import { useCart } from "../hooks/useCart.js";
 import { useReducedMotion } from "../hooks/useReducedMotion.js";
@@ -55,6 +56,7 @@ function App() {
     if (location.pathname.startsWith("/admin")) document.title = "Quản lý cửa hàng — QN-Mobiles";
     else if (location.pathname.startsWith("/about")) document.title = "Giới thiệu — QN-Mobiles";
     else if (location.pathname === "/orders") document.title = "Đơn hàng của tôi — QN-Mobiles";
+    else if (location.pathname === "/favorites") document.title = "Sản phẩm yêu thích — QN-Mobiles";
     else document.title = "QN-Mobiles — Smartphone chính hãng";
   }, [location.pathname]);
 
@@ -113,11 +115,19 @@ function App() {
             }
           />
           <Route
+            path="/favorites"
+            element={
+              <CustomerRoute>
+                <FavoritesPage addProductById={addProductById} onOpenCart={openCart} setToast={setToast} />
+              </CustomerRoute>
+            }
+          />
+          <Route
             path="/orders"
             element={
               <ProtectedRoute>
                 <CustomerRoute>
-                  <MyOrdersPage onOpenCart={openCart} />
+                  <MyOrdersPage onOpenCart={openCart} setToast={setToast} />
                 </CustomerRoute>
               </ProtectedRoute>
             }

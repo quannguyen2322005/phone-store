@@ -19,8 +19,26 @@ const DELIVERY_LABELS = { delivery: "Giao tận nơi", pickup: "Nhận tại c�
 const formatDate = (value) =>
   new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(value));
 
-function OrderCard({ order }) {
+function OrderCard({ order, onCancelled }) {
   const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
+  const [confirming, setConfirming] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
+  const canCancel = order.status === "pending" && order.paymentStatus !== "paid";
+
+  async function cancel() {
+    setCancelling(true);
+    setCancelError("");
+    try {
+      const result = await api.cancelMyOrder(order.id);
+      onCancelled(result.order);
+    } catch (error) {
+      setCancelError(error.message);
+      setConfirming(false);
+    } finally {
+      setCancelling(false);
+    }
+  }
   return (
     <article className="my-order">
       <header className="my-order-head">
@@ -55,11 +73,41 @@ function OrderCard({ order }) {
           {itemCount} sản phẩm · <strong>{money(order.total)}</strong>
         </span>
       </footer>
+      {(canCancel || cancelError) && (
+        <div className="my-order-actions">
+          {cancelError && (
+            <p className="my-order-error" role="alert">
+              {cancelError}
+            </p>
+          )}
+          {canCancel &&
+            (confirming ? (
+              <>
+                <span>Hủy đơn #{order.code}? Sản phẩm sẽ được hoàn lại kho.</span>
+                <button
+                  className="button small secondary"
+                  type="button"
+                  onClick={() => setConfirming(false)}
+                  disabled={cancelling}
+                >
+                  Giữ đơn
+                </button>
+                <button className="button small danger-outline" type="button" onClick={cancel} disabled={cancelling}>
+                  {cancelling ? "Đang hủy..." : "Xác nhận hủy"}
+                </button>
+              </>
+            ) : (
+              <button className="button small secondary" type="button" onClick={() => setConfirming(true)}>
+                Hủy đơn
+              </button>
+            ))}
+        </div>
+      )}
     </article>
   );
 }
 
-export default function MyOrdersPage({ onOpenCart }) {
+export default function MyOrdersPage({ onOpenCart, setToast }) {
   const { user } = useAuth();
   const cartCount = useCartCount();
   const [orders, setOrders] = useState([]);
@@ -124,7 +172,14 @@ export default function MyOrdersPage({ onOpenCart }) {
 
         <div className="my-order-list" aria-busy={loading}>
           {orders.map((order) => (
-            <OrderCard key={order.id} order={order} />
+            <OrderCard
+              key={order.id}
+              order={order}
+              onCancelled={(updated) => {
+                setOrders((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+                setToast?.({ message: `Đã hủy đơn #${updated.code}.` });
+              }}
+            />
           ))}
           {loading &&
             Array.from({ length: orders.length ? 1 : 3 }, (_, index) => (

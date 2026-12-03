@@ -7,6 +7,7 @@ import Footer from "../components/Footer.jsx";
 import ProductCard from "../components/ProductCard.jsx";
 import ProductImage from "../components/ProductImage.jsx";
 import { useCartCount } from "../../hooks/useCartCount.js";
+import { useFavorites } from "../../hooks/useFavorites.js";
 
 export default function ProductPage({ addToCart, onOpenCart }) {
   const { id } = useParams();
@@ -18,13 +19,7 @@ export default function ProductPage({ addToCart, onOpenCart }) {
   const [selectedImage, setSelectedImage] = useState("");
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [loadingRelated, setLoadingRelated] = useState(false);
-  const [favorites, setFavorites] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("quannguyenmobile-favorites") || "[]");
-    } catch {
-      return [];
-    }
-  });
+  const { favorites, toggleFavorite } = useFavorites();
   const metaDescriptionRef = useRef(null);
   const cartCount = useCartCount();
 
@@ -115,13 +110,6 @@ export default function ProductPage({ addToCart, onOpenCart }) {
     selected?.originalPrice > selected?.price
       ? Math.round(((selected.originalPrice - selected.price) / selected.originalPrice) * 100)
       : 0;
-  function toggleRelatedFavorite(productId) {
-    const updated = favorites.includes(productId)
-      ? favorites.filter((item) => item !== productId)
-      : [...favorites, productId];
-    setFavorites(updated);
-    localStorage.setItem("quannguyenmobile-favorites", JSON.stringify(updated));
-  }
   function optionIsOutOfStock(key, value) {
     const otherKey = key === "storage" ? "color" : "storage";
     const currentCombination = variants.find(
@@ -359,7 +347,7 @@ export default function ProductPage({ addToCart, onOpenCart }) {
                         key={item._id}
                         product={item}
                         favorite={favorites.includes(item._id)}
-                        onFavorite={() => toggleRelatedFavorite(item._id)}
+                        onFavorite={() => toggleFavorite(item._id)}
                         onAdd={() =>
                           addToCart(item, item.variants?.find((variant) => variant.stock > 0) || item.variants?.[0])
                         }
