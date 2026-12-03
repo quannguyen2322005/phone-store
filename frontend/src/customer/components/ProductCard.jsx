@@ -1,14 +1,24 @@
 import { Link } from "react-router-dom";
+import { motion } from "motion/react";
 import { money } from "../../utils/format.js";
+import { useReducedMotion } from "../../hooks/useReducedMotion.js";
+import { getMotionVariants, MOTION_DURATION, MOTION_EASING } from "../../lib/motion.js";
 import ProductImage from "./ProductImage.jsx";
 import { HeartIcon } from "./icons.jsx";
 
 export default function ProductCard({ product, favorite, onFavorite, onAdd }) {
+  const shouldReduceMotion = useReducedMotion();
+  const cardVariants = getMotionVariants(shouldReduceMotion).slideUp;
   const variant = product.variants?.find((item) => item.stock > 0) || product.variants?.[0];
   const price = variant?.price ?? product.salePrice;
   const original = variant?.originalPrice ?? product.originalPrice;
   return (
-    <article className="product-card">
+    <motion.article
+      className="product-card"
+      variants={cardVariants}
+      whileHover={shouldReduceMotion ? undefined : { y: -3 }}
+      transition={{ duration: MOTION_DURATION.fast, ease: MOTION_EASING }}
+    >
       <div className="product-image">
         <Link to={`/product/${product._id}`} aria-label={`Xem ${product.name}`}>
           <ProductImage name={product.name} alt={product.name} width="900" height="900" loading="lazy" />
@@ -43,6 +53,6 @@ export default function ProductCard({ product, favorite, onFavorite, onAdd }) {
           </button>
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }

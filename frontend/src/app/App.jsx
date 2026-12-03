@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { AnimatePresence, motion } from "motion/react";
 import { api } from "../services/api.js";
 import { ProtectedRoute } from "../context/AuthContext.jsx";
 import LoginPage from "../customer/pages/LoginPage.jsx";
@@ -12,9 +13,22 @@ import AboutPage from "../customer/pages/AboutPage.jsx";
 import NotFoundPage from "../customer/pages/NotFoundPage.jsx";
 import CartDrawer from "../customer/components/CartDrawer.jsx";
 import { useCart } from "../hooks/useCart.js";
+import { useReducedMotion } from "../hooks/useReducedMotion.js";
+import { getMotionVariants } from "../lib/motion.js";
 
 // Trang quản trị dùng Mantine nên tải riêng, khách mua hàng không phải tải phần này.
 const AdminPage = lazy(() => import("../admin/pages/AdminPage.jsx"));
+
+function CustomerRoute({ children }) {
+  const shouldReduceMotion = useReducedMotion();
+  const variants = getMotionVariants(shouldReduceMotion).slideUp;
+
+  return (
+    <motion.div className="customer-route" variants={variants} initial="hidden" animate="visible" exit="hidden">
+      {children}
+    </motion.div>
+  );
+}
 
 function App() {
   const [cartOpen, setCartOpen] = useState(window.location.hash === "#cart");
@@ -62,17 +76,22 @@ function App() {
 
   return (
     <>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/order-success/:code" element={<OrderSuccessPage />} />
-        <Route path="/order-lookup" element={<OrderLookupPage />} />
+      <AnimatePresence mode="wait" initial={false}>
+        <Routes location={location} key={location.pathname}>
+          <Route path="/login" element={<CustomerRoute><LoginPage /></CustomerRoute>} />
+          <Route path="/register" element={<CustomerRoute><RegisterPage /></CustomerRoute>} />
+          <Route path="/order-success/:code" element={<CustomerRoute><OrderSuccessPage /></CustomerRoute>} />
+          <Route path="/order-lookup" element={<CustomerRoute><OrderLookupPage /></CustomerRoute>} />
         <Route
           path="/"
-          element={<StorePage addProductById={addProductById} setToast={setToast} onOpenCart={openCart} />}
+          element={
+            <CustomerRoute>
+              <StorePage addProductById={addProductById} setToast={setToast} onOpenCart={openCart} />
+            </CustomerRoute>
+          }
         />
-        <Route path="/about" element={<AboutPage onOpenCart={openCart} />} />
-        <Route path="/about.html" element={<AboutPage onOpenCart={openCart} />} />
+        <Route path="/about" element={<CustomerRoute><AboutPage onOpenCart={openCart} /></CustomerRoute>} />
+        <Route path="/about.html" element={<CustomerRoute><AboutPage onOpenCart={openCart} /></CustomerRoute>} />
         <Route
           path="/admin"
           element={
@@ -105,9 +124,17 @@ function App() {
             </ProtectedRoute>
           }
         />
-        <Route path="/product/:id" element={<ProductPage addToCart={addToCart} onOpenCart={openCart} />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
+          <Route
+            path="/product/:id"
+            element={
+              <CustomerRoute>
+                <ProductPage addToCart={addToCart} onOpenCart={openCart} />
+              </CustomerRoute>
+            }
+          />
+          <Route path="*" element={<CustomerRoute><NotFoundPage /></CustomerRoute>} />
+        </Routes>
+      </AnimatePresence>
       {!location.pathname.startsWith("/admin") && (
         <CartDrawer
           cart={cart}

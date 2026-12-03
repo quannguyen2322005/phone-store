@@ -154,7 +154,6 @@ export function useStoreCatalog({ setToast }) {
     const dialog = filterDrawerRef.current;
     if (!dialog) return;
     if (filterDrawerOpen && !dialog.open) dialog.showModal();
-    if (!filterDrawerOpen && dialog.open) dialog.close();
   }, [filterDrawerOpen]);
 
   function toggleFavorite(id) {

@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { AnimatePresence, motion } from "motion/react";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { useReducedMotion } from "../../hooks/useReducedMotion.js";
+import { getMotionVariants, MOTION_DURATION } from "../../lib/motion.js";
 import { BRANDS } from "../../utils/store.js";
 import { CartIcon, SearchIcon, UserIcon } from "./icons.jsx";
 
@@ -10,6 +13,8 @@ export default function SiteHeader({ cartCount, onOpenCart, searchValue = "" }) 
   const location = useLocation();
   const [currentSearchParams] = useSearchParams();
   const { user, loading, logout } = useAuth();
+  const shouldReduceMotion = useReducedMotion();
+  const badgeVariants = getMotionVariants(shouldReduceMotion).scaleIn;
   const [search, setSearch] = useState(searchValue);
   useEffect(() => setSearch(searchValue), [searchValue]);
   function submitSearch(event) {
@@ -140,7 +145,19 @@ export default function SiteHeader({ cartCount, onOpenCart, searchValue = "" }) 
               <button className="header-link cart-trigger" type="button" onClick={onOpenCart} aria-label="Giỏ hàng">
                 <CartIcon />
                 <span>Giỏ hàng</span>
-                <b className="cart-badge">{cartCount}</b>
+                <AnimatePresence initial={false} mode="wait">
+                  <motion.b
+                    key={cartCount}
+                    className="cart-badge"
+                    variants={badgeVariants}
+                    initial="hidden"
+                    animate="visible"
+                    exit="hidden"
+                    transition={{ duration: shouldReduceMotion ? MOTION_DURATION.fast : MOTION_DURATION.normal }}
+                  >
+                    {cartCount}
+                  </motion.b>
+                </AnimatePresence>
               </button>
             </div>
           </div>

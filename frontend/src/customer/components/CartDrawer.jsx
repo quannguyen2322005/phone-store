@@ -1,7 +1,10 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion } from "motion/react";
 import { api } from "../../services/api.js";
 import { money } from "../../utils/format.js";
+import { useReducedMotion } from "../../hooks/useReducedMotion.js";
+import { getMotionVariants, MOTION_DURATION, MOTION_EASING } from "../../lib/motion.js";
 import ProductImage from "./ProductImage.jsx";
 import { CloseIcon } from "./icons.jsx";
 
@@ -24,6 +27,14 @@ export default function CartDrawer({
   const [fieldErrors, setFieldErrors] = useState({});
   const fieldRefs = useRef({});
   const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
+  const overlayVariants = getMotionVariants(shouldReduceMotion).fadeIn;
+  const drawerVariants = shouldReduceMotion
+    ? getMotionVariants(true).fadeIn
+    : {
+        hidden: { x: "100%" },
+        visible: { x: 0, transition: { duration: MOTION_DURATION.normal, ease: MOTION_EASING } },
+      };
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   async function checkout(event) {
@@ -102,14 +113,27 @@ export default function CartDrawer({
     }
   }
   return (
-    <div
+    <motion.div
       className={`cart-overlay${open ? " is-open" : ""}`}
       aria-hidden={!open}
+      inert={!open}
+      variants={overlayVariants}
+      initial="hidden"
+      animate={open ? "visible" : "hidden"}
+      style={{ pointerEvents: open ? "auto" : "none" }}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <section className="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-title">
+      <motion.section
+        className="cart-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cart-title"
+        variants={drawerVariants}
+        initial="hidden"
+        animate={open ? "visible" : "hidden"}
+      >
         <div className="drawer-head">
           <h2 id="cart-title">Giỏ hàng &amp; đặt hàng</h2>
           <button className="close-button" type="button" onClick={onClose} aria-label="Đóng giỏ hàng">
@@ -397,7 +421,7 @@ export default function CartDrawer({
             {submitting ? "Đang tạo đơn hàng..." : "Đặt hàng ngay"}
           </button>
         </form>
-      </section>
-    </div>
+      </motion.section>
+    </motion.div>
   );
 }

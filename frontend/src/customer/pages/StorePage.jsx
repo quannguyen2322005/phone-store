@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { motion } from "motion/react";
 import SiteHeader from "../components/SiteHeader.jsx";
 import Footer from "../components/Footer.jsx";
 import ProductCard from "../components/ProductCard.jsx";
@@ -7,7 +8,9 @@ import ServiceRow from "../components/ServiceRow.jsx";
 import { FilterControls } from "../components/StoreFilters.jsx";
 import { useCartCount } from "../../hooks/useCartCount.js";
 import { useStoreCatalog } from "../../hooks/useStoreCatalog.js";
+import { useReducedMotion } from "../../hooks/useReducedMotion.js";
 import { api } from "../../services/api.js";
+import { getMotionVariants, MOTION_EASING, MOTION_DURATION } from "../../lib/motion.js";
 
 export default function StorePage({ addProductById, setToast, onOpenCart }) {
   const {
@@ -34,6 +37,9 @@ export default function StorePage({ addProductById, setToast, onOpenCart }) {
     activeFilterCount,
     filterProps,
   } = useStoreCatalog({ setToast });
+  const shouldReduceMotion = useReducedMotion();
+  const productVariants = getMotionVariants(shouldReduceMotion).slideUp;
+  const drawerVariants = getMotionVariants(shouldReduceMotion).scaleIn;
   const cartCount = useCartCount();
   return (
     <div className="store-page">
@@ -130,11 +136,20 @@ export default function StorePage({ addProductById, setToast, onOpenCart }) {
                   Không thể tải bộ lọc mới. Đang giữ danh sách trước đó.
                 </p>
               )}
-              <div
+              <motion.div
                 ref={productsRef}
                 className={`product-grid${loading && products.length ? " is-loading" : ""}`}
                 aria-live="polite"
                 aria-busy={loading}
+                variants={{
+                  hidden: { opacity: 1 },
+                  visible: {
+                    opacity: 1,
+                    transition: { staggerChildren: shouldReduceMotion ? 0 : 0.035, ease: MOTION_EASING },
+                  },
+                }}
+                initial="hidden"
+                animate={loading && !products.length ? "hidden" : "visible"}
               >
                 {loading && products.length === 0 ? (
                   Array.from({ length: 6 }, (_, index) => (
@@ -175,7 +190,7 @@ export default function StorePage({ addProductById, setToast, onOpenCart }) {
                     </button>
                   </div>
                 )}
-              </div>
+              </motion.div>
               {!loadError && totalPages > 1 && (
                 <nav className="pagination" aria-label="Phân trang">
                   <button
@@ -216,15 +231,28 @@ export default function StorePage({ addProductById, setToast, onOpenCart }) {
               )}
             </div>
           </div>
-          <dialog
+          <motion.dialog
             ref={filterDrawerRef}
             className="filter-drawer"
             onClose={() => setFilterDrawerOpen(false)}
+            onCancel={(event) => {
+              event.preventDefault();
+              setFilterDrawerOpen(false);
+            }}
             onClick={(event) => {
               if (event.target === event.currentTarget) setFilterDrawerOpen(false);
             }}
             aria-label="Bộ lọc sản phẩm"
             aria-modal="true"
+            variants={drawerVariants}
+            initial={false}
+            animate={filterDrawerOpen ? "visible" : "hidden"}
+            transition={{ duration: shouldReduceMotion ? MOTION_DURATION.fast : MOTION_DURATION.normal, ease: MOTION_EASING }}
+            onAnimationComplete={(definition) => {
+              if (definition === "hidden" && !filterDrawerOpen && filterDrawerRef.current?.open) {
+                filterDrawerRef.current.close();
+              }
+            }}
           >
             <div className="filter-drawer-inner">
               <button
@@ -240,7 +268,7 @@ export default function StorePage({ addProductById, setToast, onOpenCart }) {
                 Xem {pagination.total || 0} sản phẩm
               </button>
             </div>
-          </dialog>
+          </motion.dialog>
         </section>
       </main>
       <Footer />
