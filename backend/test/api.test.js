@@ -310,3 +310,76 @@ test("gỡ ảnh khỏi sản phẩm hoặc xóa sản phẩm thì xóa ảnh kh
   assert.equal(removed.response.status, 200);
   assert.equal(await ImageAsset.exists({ _id: idOf(second.data.url) }), null);
 });
+
+test("tải ảnh mới thì dọn ảnh mồ côi quá 24 giờ, giữ ảnh đang dùng và ảnh mới", async () => {
+  const ImageAsset = require("../src/models/ImageAsset");
+  const old = new Date(Date.now() - 25 * 60 * 60 * 1000);
+  const makeAsset = async (createdAt) => {
+    const asset = await ImageAsset.create({ data: PNG_PIXEL, contentType: "image/png", size: PNG_PIXEL.length });
+    if (createdAt) await ImageAsset.collection.updateOne({ _id: asset._id }, { $set: { createdAt } });
+    return asset;
+  };
+  const oldOrphan = await makeAsset(old);
+  const oldUsed = await makeAsset(old);
+  const freshOrphan = await makeAsset();
+  await Product.create({
+    name: "Sản phẩm giữ ảnh cũ",
+    brand: "OPPO",
+    images: [`/api/images/${oldUsed.id}`],
+    variants: [{ storage: "128GB", color: "Đen", price: 1000000, originalPrice: 1000000, stock: 1 }],
+  });
+
+  const uploaded = await uploadImage(PNG_PIXEL, { token: adminToken });
+  assert.equal(uploaded.response.status, 201);
+  assert.equal(await ImageAsset.exists({ _id: oldOrphan._id }), null);
+  assert.ok(await ImageAsset.exists({ _id: oldUsed._id }));
+  assert.ok(await ImageAsset.exists({ _id: freshOrphan._id }));
+});
+
+test("khách tự hủy đơn chờ xác nhận của mình và kho được hoàn đúng một lần", async () => {
+  const stockOf = async () => (await Product.findById(product._id)).variants.id(variantId).stock;
+  const cancelMine = (orderId, token) => send(`/api/orders/mine/${orderId}/cancel`, { method: "POST", token });
+
+  // Các test trước đã dùng gần hết tồn kho của sản phẩm kiểm thử; bổ sung đủ cho 3 đơn.
+  await Product.updateOne(
+    { _id: product._id, "variants._id": variantId },
+    { $inc: { stock: 5, "variants.$.stock": 5 } },
+  );
+  const before = await stockOf();
+  const own = await createOrder(1, customerToken);
+  assert.equal(own.response.status, 201);
+  assert.equal(await stockOf(), before - 1);
+
+  assert.equal((await cancelMine(own.data.order._id)).response.status, 401);
+  // Tài khoản khác không thấy đơn này.
+  assert.equal((await cancelMine(own.data.order._id, adminToken)).response.status, 404);
+
+  const cancelled = await cancelMine(own.data.order._id, customerToken);
+  assert.equal(cancelled.response.status, 200);
+  assert.equal(cancelled.data.order.status, "cancelled");
+  assert.equal(await stockOf(), before);
+
+  const again = await cancelMine(own.data.order._id, customerToken);
+  assert.equal(again.response.status, 409);
+  assert.equal(await stockOf(), before);
+
+  const shipping = await createOrder(1, customerToken);
+  await send(`/api/orders/${shipping.data.order._id}/status`, {
+    method: "PATCH",
+    token: adminToken,
+    body: { status: "shipping" },
+  });
+  const shippingCancel = await cancelMine(shipping.data.order._id, customerToken);
+  assert.equal(shippingCancel.response.status, 409);
+  assert.equal((await Order.findById(shipping.data.order._id)).status, "shipping");
+
+  const paid = await createOrder(1, customerToken);
+  await send(`/api/orders/${paid.data.order._id}/payment-status`, {
+    method: "PATCH",
+    token: adminToken,
+    body: { paymentStatus: "paid" },
+  });
+  const paidCancel = await cancelMine(paid.data.order._id, customerToken);
+  assert.equal(paidCancel.response.status, 409);
+  assert.equal((await Order.findById(paid.data.order._id)).status, "pending");
+});

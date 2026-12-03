@@ -5,6 +5,9 @@ const { httpError } = require("../utils/httpError");
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const IMAGE_URL_PATTERN = /^\/api\/images\/([a-f0-9]{24})$/i;
+// Ảnh tải lên nhưng không được lưu vào sản phẩm nào quá thời gian này thì bị dọn.
+const ORPHAN_IMAGE_AGE_MS = 24 * 60 * 60 * 1000;
+const ORPHAN_SWEEP_LIMIT = 200;
 
 // Nhận diện định dạng bằng chữ ký file, không tin header Content-Type do client gửi.
 function detectImageType(buffer) {
@@ -26,6 +29,12 @@ async function uploadImage(body, userId) {
   const contentType = detectImageType(body);
   if (!contentType) throw httpError(415, "Tệp tải lên không phải ảnh JPG, PNG hoặc WebP hợp lệ.");
   const asset = await ImageAsset.create({ data: body, contentType, size: body.length, uploadedBy: userId || null });
+  try {
+    await deleteOrphanImages();
+  } catch (error) {
+    // Dọn ảnh là việc phụ; lỗi ở đây không được làm hỏng lần tải ảnh.
+    console.error("Không thể dọn ảnh không dùng:", error.message);
+  }
   return { url: imageUrl(asset.id), contentType, size: asset.size };
 }
 
@@ -50,4 +59,27 @@ async function deleteUnusedImages(urls = []) {
   return unused.length;
 }
 
-module.exports = { MAX_IMAGE_BYTES, uploadImage, getImage, deleteUnusedImages };
+// Xóa ảnh tải lên lâu hơn ORPHAN_IMAGE_AGE_MS mà không sản phẩm nào dùng (ví dụ Admin tải rồi đóng form).
+async function deleteOrphanImages(now = Date.now()) {
+  const candidates = await ImageAsset.find({ createdAt: { $lt: new Date(now - ORPHAN_IMAGE_AGE_MS) } })
+    .sort({ createdAt: 1 })
+    .limit(ORPHAN_SWEEP_LIMIT)
+    .select("_id")
+    .lean();
+  if (!candidates.length) return 0;
+  const urls = candidates.map((asset) => imageUrl(asset._id));
+  const products = await Product.find({ $or: [{ images: { $in: urls } }, { "variants.image": { $in: urls } }] })
+    .select("images variants.image")
+    .lean();
+  const used = new Set(
+    products.flatMap((product) => [
+      ...(product.images || []),
+      ...(product.variants || []).map((variant) => variant.image),
+    ]),
+  );
+  const orphans = candidates.filter((asset) => !used.has(imageUrl(asset._id))).map((asset) => asset._id);
+  if (orphans.length) await ImageAsset.deleteMany({ _id: { $in: orphans } });
+  return orphans.length;
+}
+
+module.exports = { MAX_IMAGE_BYTES, uploadImage, getImage, deleteUnusedImages, deleteOrphanImages };

@@ -211,27 +211,44 @@ async function listMyOrders(userId, query = {}) {
     Order.countDocuments(filter),
   ]);
   return {
-    orders: orders.map((order) => ({
-      id: String(order._id),
-      code: order.code || String(order._id).slice(-8).toUpperCase(),
-      createdAt: order.createdAt,
-      status: order.status,
-      paymentStatus: order.paymentStatus,
-      paymentMethod: order.paymentMethod,
-      deliveryMethod: order.deliveryMethod,
-      items: order.items.map((item) => ({
-        productId: String(item.product),
-        name: item.productName,
-        image: item.image,
-        storage: item.storage,
-        color: item.color,
-        quantity: item.quantity,
-        price: item.price,
-      })),
-      total: order.total,
-      customer: order.customer,
-    })),
+    orders: orders.map(toMyOrder),
     pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+  };
+}
+
+// Khách tự hủy đơn của mình khi đơn còn chờ xác nhận và chưa thanh toán; hoàn kho như khi Admin hủy.
+async function cancelMyOrder(userId, id) {
+  const order = await Order.findOne({ _id: id, user: userId }).select("status paymentStatus").lean();
+  if (!order) throw httpError(404, "Không tìm thấy đơn hàng.");
+  if (order.status === "cancelled") throw httpError(409, "Đơn hàng đã được hủy trước đó.");
+  if (order.paymentStatus === "paid") {
+    throw httpError(409, "Đơn đã thanh toán. Vui lòng liên hệ hotline để được hỗ trợ hủy và hoàn tiền.");
+  }
+  await updateStatus(id, "cancelled", { requireStatus: "pending" });
+  const updated = await Order.findById(id).select(MY_ORDER_FIELDS).lean();
+  return { message: "Đã hủy đơn hàng.", order: toMyOrder(updated) };
+}
+
+function toMyOrder(order) {
+  return {
+    id: String(order._id),
+    code: order.code || String(order._id).slice(-8).toUpperCase(),
+    createdAt: order.createdAt,
+    status: order.status,
+    paymentStatus: order.paymentStatus,
+    paymentMethod: order.paymentMethod,
+    deliveryMethod: order.deliveryMethod,
+    items: order.items.map((item) => ({
+      productId: String(item.product),
+      name: item.productName,
+      image: item.image,
+      storage: item.storage,
+      color: item.color,
+      quantity: item.quantity,
+      price: item.price,
+    })),
+    total: order.total,
+    customer: order.customer,
   };
 }
 
@@ -274,10 +291,14 @@ async function updatePaymentStatus(id, paymentStatus) {
   throw httpError(404, "Không tìm thấy đơn hàng.");
 }
 
-async function updateStatus(id, status) {
+// requireStatus: chỉ đổi khi đơn đang ở đúng trạng thái này (kiểm tra cả lúc ghi để tránh tranh chấp).
+async function updateStatus(id, status, { requireStatus } = {}) {
   if (!STATUSES.includes(status)) throw httpError(400, "Trạng thái đơn hàng không hợp lệ.");
   const order = await Order.findById(id);
   if (!order) throw httpError(404, "Không tìm thấy đơn hàng.");
+  if (requireStatus && order.status !== requireStatus) {
+    throw httpError(409, "Đơn hàng đã được cửa hàng xử lý nên không thể hủy. Vui lòng liên hệ hotline.");
+  }
   if (order.status === "cancelled" && status !== "cancelled") throw httpError(409, "Đơn đã hủy không thể mở lại.");
   if (order.status === "completed" && status !== "completed") {
     throw httpError(409, "Đơn đã hoàn thành không thể đổi trạng thái hoặc hoàn kho.");
@@ -300,7 +321,11 @@ async function updateStatus(id, status) {
     { $set: { status } },
     { new: false },
   );
-  if (!claimed) throw httpError(409, "Đơn hàng vừa được cập nhật bởi người khác. Vui lòng tải lại danh sách.");
+  if (!claimed) {
+    if (requireStatus)
+      throw httpError(409, "Đơn hàng đã được cửa hàng xử lý nên không thể hủy. Vui lòng liên hệ hotline.");
+    throw httpError(409, "Đơn hàng vừa được cập nhật bởi người khác. Vui lòng tải lại danh sách.");
+  }
 
   if (status === "cancelled") {
     const restoredItems = [];
@@ -331,4 +356,12 @@ async function updateStatus(id, status) {
   return { order: await Order.findById(order._id) };
 }
 
-module.exports = { createOrder, lookupOrder, listOrders, listMyOrders, updatePaymentStatus, updateStatus };
+module.exports = {
+  createOrder,
+  lookupOrder,
+  listOrders,
+  listMyOrders,
+  cancelMyOrder,
+  updatePaymentStatus,
+  updateStatus,
+};
