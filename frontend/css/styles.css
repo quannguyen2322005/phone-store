@@ -935,3 +935,4 @@ body { font-family: var(--font-retail); }
 .payment-qr img { width: 200px; height: 200px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .payment-qr > div { flex: 1 1 220px; }
 .payment-qr p:first-child { margin-top: 0; }
+.page-loading { min-height: 100vh; background: #fff; }

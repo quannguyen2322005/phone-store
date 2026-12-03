@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useReducedMotion } from "../../hooks/useReducedMotion.js";
 import { getMotionVariants, MOTION_DURATION } from "../../lib/motion.js";
@@ -108,7 +108,7 @@ export default function SiteHeader({ cartCount, onOpenCart, searchValue = "" }) 
                 <CartIcon />
                 <span>Giỏ hàng</span>
                 <AnimatePresence initial={false} mode="wait">
-                  <motion.b
+                  <m.b
                     key={cartCount}
                     className="cart-badge"
                     variants={badgeVariants}
@@ -118,7 +118,7 @@ export default function SiteHeader({ cartCount, onOpenCart, searchValue = "" }) 
                     transition={{ duration: shouldReduceMotion ? MOTION_DURATION.fast : MOTION_DURATION.normal }}
                   >
                     {cartCount}
-                  </motion.b>
+                  </m.b>
                 </AnimatePresence>
               </button>
             </div>

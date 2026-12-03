@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { money } from "../../utils/format.js";
 import { useReducedMotion } from "../../hooks/useReducedMotion.js";
 import { getMotionVariants, MOTION_DURATION, MOTION_EASING } from "../../lib/motion.js";
@@ -13,7 +13,7 @@ export default function ProductCard({ product, favorite, onFavorite, onAdd }) {
   const price = variant?.price ?? product.salePrice;
   const original = variant?.originalPrice ?? product.originalPrice;
   return (
-    <motion.article
+    <m.article
       className="product-card"
       variants={cardVariants}
       whileHover={shouldReduceMotion ? undefined : { y: -3 }}
@@ -61,6 +61,6 @@ export default function ProductCard({ product, favorite, onFavorite, onAdd }) {
           </button>
         </div>
       </div>
-    </motion.article>
+    </m.article>
   );
 }

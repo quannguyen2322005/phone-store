@@ -1,18 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, domAnimation, LazyMotion, m } from "motion/react";
 import { api } from "../services/api.js";
 import { ProtectedRoute } from "../context/AuthContext.jsx";
-import LoginPage from "../customer/pages/LoginPage.jsx";
-import RegisterPage from "../customer/pages/RegisterPage.jsx";
-import OrderSuccessPage from "../customer/pages/OrderSuccessPage.jsx";
-import OrderLookupPage from "../customer/pages/OrderLookupPage.jsx";
 import StorePage from "../customer/pages/StorePage.jsx";
-import ProductPage from "../customer/pages/ProductPage.jsx";
-import AboutPage from "../customer/pages/AboutPage.jsx";
-import NotFoundPage from "../customer/pages/NotFoundPage.jsx";
-import MyOrdersPage from "../customer/pages/MyOrdersPage.jsx";
-import FavoritesPage from "../customer/pages/FavoritesPage.jsx";
 import CartDrawer from "../customer/components/CartDrawer.jsx";
 import { useCart } from "../hooks/useCart.js";
 import { useReducedMotion } from "../hooks/useReducedMotion.js";
@@ -21,14 +12,27 @@ import { getMotionVariants } from "../lib/motion.js";
 // Trang quản trị dùng Mantine nên tải riêng, khách mua hàng không phải tải phần này.
 const AdminPage = lazy(() => import("../admin/pages/AdminPage.jsx"));
 
+// Trang chủ tải ngay; các trang khác tách thành file riêng và chỉ tải khi khách mở tới.
+const LoginPage = lazy(() => import("../customer/pages/LoginPage.jsx"));
+const RegisterPage = lazy(() => import("../customer/pages/RegisterPage.jsx"));
+const OrderSuccessPage = lazy(() => import("../customer/pages/OrderSuccessPage.jsx"));
+const OrderLookupPage = lazy(() => import("../customer/pages/OrderLookupPage.jsx"));
+const ProductPage = lazy(() => import("../customer/pages/ProductPage.jsx"));
+const AboutPage = lazy(() => import("../customer/pages/AboutPage.jsx"));
+const NotFoundPage = lazy(() => import("../customer/pages/NotFoundPage.jsx"));
+const MyOrdersPage = lazy(() => import("../customer/pages/MyOrdersPage.jsx"));
+const FavoritesPage = lazy(() => import("../customer/pages/FavoritesPage.jsx"));
+
 function CustomerRoute({ children }) {
   const shouldReduceMotion = useReducedMotion();
   const variants = getMotionVariants(shouldReduceMotion).slideUp;
 
   return (
-    <motion.div className="customer-route" variants={variants} initial="hidden" animate="visible" exit="hidden">
-      {children}
-    </motion.div>
+    <m.div className="customer-route" variants={variants} initial="hidden" animate="visible" exit="hidden">
+      <Suspense fallback={<div className="page-loading" aria-busy="true" aria-label="Đang tải trang" />}>
+        {children}
+      </Suspense>
+    </m.div>
   );
 }
 
@@ -79,7 +83,8 @@ function App() {
   const openCart = () => setCartOpen(true);
 
   return (
-    <>
+    // Chỉ nạp phần hiệu ứng cần dùng (variants, exit, hover) thay vì toàn bộ thư viện motion.
+    <LazyMotion features={domAnimation} strict>
       <AnimatePresence mode="wait" initial={false}>
         <Routes location={location} key={location.pathname}>
           <Route
@@ -228,7 +233,7 @@ function App() {
           {toast.message}
         </div>
       )}
-    </>
+    </LazyMotion>
   );
 }
 

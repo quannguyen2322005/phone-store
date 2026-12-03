@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import SiteHeader from "../components/SiteHeader.jsx";
 import Footer from "../components/Footer.jsx";
 import ProductCard from "../components/ProductCard.jsx";
@@ -137,7 +137,7 @@ export default function StorePage({ addProductById, setToast, onOpenCart }) {
                   Không thể tải bộ lọc mới. Đang giữ danh sách trước đó.
                 </p>
               )}
-              <motion.div
+              <m.div
                 ref={productsRef}
                 className={`product-grid${loading && products.length ? " is-loading" : ""}`}
                 aria-live="polite"
@@ -191,7 +191,7 @@ export default function StorePage({ addProductById, setToast, onOpenCart }) {
                     </button>
                   </div>
                 )}
-              </motion.div>
+              </m.div>
               {!loadError && totalPages > 1 && (
                 <nav className="pagination" aria-label="Phân trang">
                   <button
@@ -232,7 +232,7 @@ export default function StorePage({ addProductById, setToast, onOpenCart }) {
               )}
             </div>
           </div>
-          <motion.dialog
+          <m.dialog
             ref={filterDrawerRef}
             className="filter-drawer"
             onClose={() => setFilterDrawerOpen(false)}
@@ -272,7 +272,7 @@ export default function StorePage({ addProductById, setToast, onOpenCart }) {
                 Xem {pagination.total || 0} sản phẩm
               </button>
             </div>
-          </motion.dialog>
+          </m.dialog>
         </section>
       </main>
       <Footer />

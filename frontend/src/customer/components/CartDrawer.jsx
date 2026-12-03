@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { api } from "../../services/api.js";
 import { money } from "../../utils/format.js";
 import { useReducedMotion } from "../../hooks/useReducedMotion.js";
@@ -115,7 +115,7 @@ export default function CartDrawer({
     }
   }
   return (
-    <motion.div
+    <m.div
       className={`cart-overlay${open ? " is-open" : ""}`}
       aria-hidden={!open}
       inert={!open}
@@ -127,7 +127,7 @@ export default function CartDrawer({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <motion.section
+      <m.section
         className="cart-drawer"
         role="dialog"
         aria-modal="true"
@@ -439,7 +439,7 @@ export default function CartDrawer({
             {submitting ? "Đang tạo đơn hàng..." : "Đặt hàng ngay"}
           </button>
         </form>
-      </motion.section>
-    </motion.div>
+      </m.section>
+    </m.div>
   );
 }
