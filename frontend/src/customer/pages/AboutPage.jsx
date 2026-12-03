@@ -1,5 +1,6 @@
 import SiteHeader from "../components/SiteHeader.jsx";
 import Footer from "../components/Footer.jsx";
+import { STORE_CONTACT } from "../../utils/store.js";
 import { useCartCount } from "../../hooks/useCartCount.js";
 
 export default function AboutPage({ onOpenCart }) {
@@ -49,7 +50,7 @@ export default function AboutPage({ onOpenCart }) {
           <div className="contact-info">
             <div>
               <strong>Hotline/Zalo</strong>
-              <p>Quân Nguyễn: 0969733146</p>
+              <p>Quân Nguyễn: {STORE_CONTACT.hotlineDisplay}</p>
             </div>
             <div>
               <strong>Giờ làm việc</strong>
@@ -60,7 +61,7 @@ export default function AboutPage({ onOpenCart }) {
               <p>Liên hệ cửa hàng để được hướng dẫn địa điểm.</p>
             </div>
           </div>
-          <a className="button" href="https://zalo.me/0969733146" target="_blank" rel="noreferrer">
+          <a className="button" href={STORE_CONTACT.zaloUrl} target="_blank" rel="noreferrer">
             Nhắn Zalo
           </a>
         </section>

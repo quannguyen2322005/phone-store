@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../services/api.js";
 import { money } from "../../utils/format.js";
+import { STORE_CONTACT } from "../../utils/store.js";
 
 const BANK_INFO = import.meta.env.VITE_BANK_INFO?.trim();
 
@@ -173,7 +174,9 @@ export default function OrderSuccessPage() {
             <p className="order-note">Bạn thanh toán khi nhận hàng.</p>
           )}
           {order.deliveryMethod === "pickup" && (
-            <p className="order-note">Vui lòng liên hệ hotline 0969733146 để hẹn thời gian nhận hàng.</p>
+            <p className="order-note">
+              Vui lòng liên hệ hotline {STORE_CONTACT.hotlineDisplay} để hẹn thời gian nhận hàng.
+            </p>
           )}
           <div className="order-actions">
             <Link className="button" to="/">

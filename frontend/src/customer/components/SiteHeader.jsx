@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useReducedMotion } from "../../hooks/useReducedMotion.js";
 import { getMotionVariants, MOTION_DURATION } from "../../lib/motion.js";
-import { BRANDS } from "../../utils/store.js";
+import { BRANDS, STORE_CONTACT } from "../../utils/store.js";
 import { CartIcon, SearchIcon, UserIcon } from "./icons.jsx";
 
 export default function SiteHeader({ cartCount, onOpenCart, searchValue = "" }) {
@@ -33,7 +33,9 @@ export default function SiteHeader({ cartCount, onOpenCart, searchValue = "" }) 
       <div className="topline">
         <div className="container">
           <span>Hàng chính hãng · Giao hàng toàn quốc</span>
-          <span>Hotline: 0969733146 · 8:00–22:00 mỗi ngày</span>
+          <span>
+            Hotline: <a href={`tel:${STORE_CONTACT.hotline}`}>{STORE_CONTACT.hotlineDisplay}</a> · {STORE_CONTACT.hours}
+          </span>
         </div>
       </div>
       <header className="site-header">

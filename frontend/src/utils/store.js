@@ -7,3 +7,11 @@ export const BRANDS = [
   ["VIVO", "vivo"],
   ["GOOGLE", "Google Pixel"],
 ];
+
+// Thông tin liên hệ dùng chung cho header, footer, trang giới thiệu và trang đặt hàng.
+export const STORE_CONTACT = {
+  hotline: "0969733146",
+  hotlineDisplay: "0969 733 146",
+  hours: "8:00–22:00 mỗi ngày",
+  zaloUrl: "https://zalo.me/0969733146",
+};

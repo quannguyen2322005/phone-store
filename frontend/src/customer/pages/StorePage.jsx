@@ -11,6 +11,7 @@ import { useStoreCatalog } from "../../hooks/useStoreCatalog.js";
 import { useReducedMotion } from "../../hooks/useReducedMotion.js";
 import { api } from "../../services/api.js";
 import { getMotionVariants, MOTION_EASING, MOTION_DURATION } from "../../lib/motion.js";
+import { BRANDS } from "../../utils/store.js";
 
 export default function StorePage({ addProductById, setToast, onOpenCart }) {
   const {
@@ -22,6 +23,7 @@ export default function StorePage({ addProductById, setToast, onOpenCart }) {
     pagination,
     loading,
     loadError,
+    filterDrawerOpen,
     setFilterDrawerOpen,
     filterDrawerRef,
     productsRef,
@@ -38,7 +40,6 @@ export default function StorePage({ addProductById, setToast, onOpenCart }) {
     filterProps,
   } = useStoreCatalog({ setToast });
   const shouldReduceMotion = useReducedMotion();
-  const productVariants = getMotionVariants(shouldReduceMotion).slideUp;
   const drawerVariants = getMotionVariants(shouldReduceMotion).scaleIn;
   const cartCount = useCartCount();
   return (
@@ -58,7 +59,7 @@ export default function StorePage({ addProductById, setToast, onOpenCart }) {
           </div>
           <div className="intro-stats">
             <div>
-              <strong>7</strong>
+              <strong>{BRANDS.length}</strong>
               <span>Thương hiệu điện thoại</span>
             </div>
             <div>
@@ -247,7 +248,10 @@ export default function StorePage({ addProductById, setToast, onOpenCart }) {
             variants={drawerVariants}
             initial={false}
             animate={filterDrawerOpen ? "visible" : "hidden"}
-            transition={{ duration: shouldReduceMotion ? MOTION_DURATION.fast : MOTION_DURATION.normal, ease: MOTION_EASING }}
+            transition={{
+              duration: shouldReduceMotion ? MOTION_DURATION.fast : MOTION_DURATION.normal,
+              ease: MOTION_EASING,
+            }}
             onAnimationComplete={(definition) => {
               if (definition === "hidden" && !filterDrawerOpen && filterDrawerRef.current?.open) {
                 filterDrawerRef.current.close();
