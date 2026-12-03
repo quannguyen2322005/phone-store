@@ -10,7 +10,12 @@ export default defineConfig({
   server: {
     host: "127.0.0.1",
     proxy: {
-      "/api": "http://localhost:5000",
+      // Bỏ header Origin của Vite (cổng 5173) để API coi đây là request cùng origin,
+      // không cần thêm cổng dev vào CLIENT_ORIGINS.
+      "/api": {
+        target: "http://localhost:5000",
+        configure: (proxy) => proxy.on("proxyReq", (proxyRequest) => proxyRequest.removeHeader("origin")),
+      },
     },
   },
 });
