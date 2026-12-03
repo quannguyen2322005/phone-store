@@ -357,6 +357,7 @@ async function updateStatus(id, status, { requireStatus } = {}) {
 }
 
 module.exports = {
+  generateOrderCode,
   createOrder,
   lookupOrder,
   listOrders,

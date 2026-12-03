@@ -16,10 +16,17 @@ async function bootstrapAdmin() {
       existingUser.role = "admin";
       await existingUser.save();
     }
-    return;
+  } else {
+    await User.create({ name: "Store Admin", email, password, role: "admin" });
+    console.info(`Đã tạo tài khoản Admin từ ADMIN_EMAIL=${email}`);
   }
-  await User.create({ name: "Store Admin", email, password, role: "admin" });
-  console.info(`Đã tạo tài khoản Admin từ ADMIN_EMAIL=${email}`);
+  // Đổi ADMIN_EMAIL không tự gỡ quyền tài khoản Admin cũ; nhắc chạy script bảo trì.
+  const otherAdmins = await User.countDocuments({ role: "admin", email: { $ne: email } });
+  if (otherAdmins) {
+    console.warn(
+      `Cảnh báo: còn ${otherAdmins} tài khoản Admin khác ADMIN_EMAIL. Chạy "npm run db:maintain" để xem và gỡ quyền.`,
+    );
+  }
 }
 
 async function start() {

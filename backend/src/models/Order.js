@@ -19,7 +19,7 @@ const orderSchema = new mongoose.Schema(
   {
     code: { type: String, unique: true, sparse: true, match: ORDER_CODE_PATTERN },
     // Tài khoản đặt đơn; null với khách vãng lai và các đơn tạo trước khi có lịch sử đơn hàng.
-    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },
+    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     customer: {
       name: { type: String, required: true, trim: true, maxlength: 100 },
       phone: { type: String, required: true, trim: true, maxlength: 20 },
@@ -40,5 +40,10 @@ const orderSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+// Danh sách đơn của Admin (lọc trạng thái, mới nhất trước) và "Đơn hàng của tôi".
+orderSchema.index({ status: 1, createdAt: -1 });
+orderSchema.index({ createdAt: -1 });
+orderSchema.index({ user: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Order", orderSchema);

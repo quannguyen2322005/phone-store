@@ -383,3 +383,81 @@ test("khách tự hủy đơn chờ xác nhận của mình và kho được ho�
   assert.equal(paidCancel.response.status, 409);
   assert.equal((await Order.findById(paid.data.order._id)).status, "pending");
 });
+
+test("tên sản phẩm không được trùng (không phân biệt hoa thường) và lỗi validation trả tiếng Việt", async () => {
+  const payload = (name, extra = {}) => ({
+    name,
+    brand: "VIVO",
+    variants: [{ storage: "128GB", color: "Xanh", price: 2000000, originalPrice: 2000000, stock: 1 }],
+    ...extra,
+  });
+  const first = await send("/api/products", { method: "POST", token: adminToken, body: payload("Vivo Kiểm Thử") });
+  assert.equal(first.response.status, 201);
+  const duplicate = await send("/api/products", { method: "POST", token: adminToken, body: payload("vivo kiểm thử") });
+  assert.equal(duplicate.response.status, 409);
+  assert.equal(duplicate.data.message, "Tên điện thoại này đã có trong cửa hàng.");
+
+  const other = await send("/api/products", { method: "POST", token: adminToken, body: payload("Vivo Khác") });
+  const renamed = await send(`/api/products/${other.data.product._id}`, {
+    method: "PATCH",
+    token: adminToken,
+    body: { name: "VIVO KIỂM THỬ" },
+  });
+  assert.equal(renamed.response.status, 409);
+
+  const tooLong = await send("/api/products", {
+    method: "POST",
+    token: adminToken,
+    body: payload("Vivo Mô Tả Dài", { description: "a".repeat(5001) }),
+  });
+  assert.equal(tooLong.response.status, 400);
+  assert.equal(tooLong.data.message, "Mô tả tối đa 5000 ký tự.");
+});
+
+test("script bảo trì chỉ báo cáo khi chạy thử, rồi gỡ Admin cũ và cấp mã đơn khi áp dụng", async () => {
+  const { runMaintenance } = require("../src/maintenance/dbMaintenance");
+  const oldAdmin = await User.create({
+    name: "Admin cũ",
+    email: `old-admin-${testId}@example.test`,
+    password: `Old-${testId}-Aa1!`,
+    role: "admin",
+  });
+  const { insertedId: legacyOrderId } = await Order.collection.insertOne({
+    customer: { name: "Khách cũ", phone: "0900000000", email: "", address: "" },
+    items: [],
+    subtotal: 0,
+    total: 0,
+    deliveryMethod: "pickup",
+    paymentMethod: "COD",
+    paymentStatus: "unpaid",
+    status: "pending",
+    createdAt: new Date(),
+  });
+
+  // Không có ADMIN_EMAIL hợp lệ thì không đụng tới quyền Admin.
+  const noEmail = await runMaintenance({ apply: false, adminEmail: "" });
+  assert.ok(noEmail.staleAdminsSkipped);
+  assert.equal(noEmail.staleAdmins.length, 0);
+
+  const dryRun = await runMaintenance({ apply: false, adminEmail });
+  assert.equal(dryRun.applied, null);
+  assert.equal(dryRun.staleAdmins.length, 1);
+  assert.ok(dryRun.ordersWithoutCode >= 1);
+  assert.deepEqual(dryRun.invalidProducts, []);
+  assert.deepEqual(dryRun.duplicateNames, []);
+  assert.equal((await User.findById(oldAdmin._id)).role, "admin");
+  assert.equal((await Order.collection.findOne({ _id: legacyOrderId })).code, undefined);
+
+  const applied = await runMaintenance({ apply: true, adminEmail });
+  assert.equal(applied.applied.demoted, 1);
+  assert.ok(applied.applied.codesAssigned >= 1);
+  assert.equal((await User.findById(oldAdmin._id)).role, "customer");
+  assert.equal((await User.findOne({ email: adminEmail })).role, "admin");
+  assert.match((await Order.collection.findOne({ _id: legacyOrderId })).code, /^[A-HJ-NP-Z2-9]{8}$/);
+
+  // Chạy lại không còn gì để sửa.
+  const again = await runMaintenance({ apply: false, adminEmail });
+  assert.equal(again.staleAdmins.length, 0);
+  assert.equal(again.ordersWithoutCode, 0);
+  assert.deepEqual(again.indexChanges, {});
+});

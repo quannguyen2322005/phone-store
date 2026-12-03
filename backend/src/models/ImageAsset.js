@@ -11,4 +11,7 @@ const imageAssetSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// Dọn ảnh mồ côi tìm theo thời điểm tải lên.
+imageAssetSchema.index({ createdAt: 1 });
+
 module.exports = mongoose.model("ImageAsset", imageAssetSchema);

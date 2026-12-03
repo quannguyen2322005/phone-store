@@ -73,6 +73,8 @@ frontend/
 ## Kiểm tra
 
 Trong `backend/`: `npm run lint`, `npm test`, `npm run build`, `npm run format`.
+
+Bảo trì database (`backend/`): `npm run db:maintain` chỉ báo cáo (Admin khác `ADMIN_EMAIL`, đơn chưa có mã, sản phẩm vi phạm giới hạn schema, tên trùng không phân biệt hoa thường, index cần đồng bộ); `npm run db:maintain -- --apply` mới ghi: chuyển Admin cũ thành `customer`, cấp mã cho đơn cũ, `syncIndexes` (tạo index thiếu, bỏ index không còn trong schema). Chạy lại nhiều lần vẫn an toàn; dùng cùng `MONGODB_URI` của môi trường cần bảo trì.
 Trong `frontend/`: `npm run lint`, `npm test`, `npm run build`, `npm run format`.
 
 Backend API tests cần MongoDB local. Chúng chỉ cho phép kết nối `localhost` hoặc `127.0.0.1`, dùng database `qn_mobiles_node_test` và xóa database này khi chạy; tuyệt đối không chạy test với database production.

@@ -2,20 +2,25 @@ const mongoose = require("mongoose");
 
 const variantSchema = new mongoose.Schema(
   {
-    storage: { type: String, required: true, trim: true },
-    color: { type: String, required: true, trim: true },
+    storage: { type: String, required: true, trim: true, maxlength: [50, "Dung lượng tối đa 50 ký tự."] },
+    color: { type: String, required: true, trim: true, maxlength: [50, "Tên màu tối đa 50 ký tự."] },
     colorHex: { type: String, default: "#d9d9d9", match: /^#[0-9a-fA-F]{6}$/ },
     price: { type: Number, required: true, min: 0 },
     originalPrice: { type: Number, required: true, min: 0 },
     stock: { type: Number, required: true, min: 0, default: 0 },
-    image: { type: String, trim: true, default: "" },
+    image: { type: String, trim: true, default: "", maxlength: [500, "Đường dẫn ảnh tối đa 500 ký tự."] },
   },
   { _id: true },
 );
 
 const productSchema = new mongoose.Schema(
   {
-    name: { type: String, required: true, trim: true, maxlength: 140 },
+    name: {
+      type: String,
+      required: [true, "Vui lòng nhập tên điện thoại."],
+      trim: true,
+      maxlength: [140, "Tên điện thoại tối đa 140 ký tự."],
+    },
     brand: {
       type: String,
       required: true,
@@ -23,24 +28,33 @@ const productSchema = new mongoose.Schema(
       uppercase: true,
       enum: ["APPLE", "SAMSUNG", "XIAOMI", "OPPO", "ONEPLUS", "VIVO", "GOOGLE"],
     },
-    category: { type: String, required: true, trim: true, default: "Smartphone" },
+    category: {
+      type: String,
+      required: true,
+      trim: true,
+      default: "Smartphone",
+      maxlength: [60, "Danh mục tối đa 60 ký tự."],
+    },
     variants: {
       type: [variantSchema],
-      validate: [(variants) => variants.length > 0, "Sản phẩm cần có ít nhất một phiên bản."],
+      validate: [(variants) => variants.length > 0 && variants.length <= 50, "Sản phẩm cần từ 1 đến 50 phiên bản."],
     },
     // Hai trường này được tự tính từ biến thể rẻ nhất (xem hook bên dưới), không nhập tay.
     originalPrice: { type: Number, min: 0, default: 0 },
     salePrice: { type: Number, min: 0, default: 0 },
     specs: {
-      screen: { type: String, trim: true, default: "" },
-      chip: { type: String, trim: true, default: "" },
-      ram: { type: String, trim: true, default: "" },
-      battery: { type: String, trim: true, default: "" },
-      camera: { type: String, trim: true, default: "" },
+      screen: { type: String, trim: true, default: "", maxlength: [200, "Thông số tối đa 200 ký tự."] },
+      chip: { type: String, trim: true, default: "", maxlength: [200, "Thông số tối đa 200 ký tự."] },
+      ram: { type: String, trim: true, default: "", maxlength: [200, "Thông số tối đa 200 ký tự."] },
+      battery: { type: String, trim: true, default: "", maxlength: [200, "Thông số tối đa 200 ký tự."] },
+      camera: { type: String, trim: true, default: "", maxlength: [200, "Thông số tối đa 200 ký tự."] },
     },
     stock: { type: Number, min: 0, default: 0 },
-    images: [{ type: String, trim: true }],
-    description: { type: String, trim: true, default: "" },
+    images: {
+      type: [{ type: String, trim: true, maxlength: [500, "Đường dẫn ảnh tối đa 500 ký tự."] }],
+      validate: [(images) => images.length <= 10, "Mỗi sản phẩm tối đa 10 ảnh."],
+    },
+    description: { type: String, trim: true, default: "", maxlength: [5000, "Mô tả tối đa 5000 ký tự."] },
     featured: { type: Boolean, default: false },
   },
   { timestamps: true },
@@ -58,6 +72,10 @@ productSchema.pre("validate", function syncInventoryAndPrice(next) {
 });
 
 productSchema.index({ brand: 1, salePrice: 1 });
+// Tên duy nhất, không phân biệt hoa thường: dữ liệu mẫu dùng tên làm khóa khi nạp lại.
+productSchema.index({ name: 1 }, { unique: true, collation: { locale: "vi", strength: 2 } });
+// Thứ tự mặc định của trang chủ: nổi bật trước, mới trước.
+productSchema.index({ featured: -1, createdAt: -1 });
 productSchema.index({ name: "text", brand: "text" });
 
 module.exports = mongoose.model("Product", productSchema);

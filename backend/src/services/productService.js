@@ -153,8 +153,15 @@ async function getProduct(id) {
   return { product };
 }
 
+const isDuplicateName = (error) => error?.code === 11000 && (error.keyPattern?.name || error.keyValue?.name);
+
 async function createProduct(body) {
-  return { product: await Product.create(pickEditable(body)) };
+  try {
+    return { product: await Product.create(pickEditable(body)) };
+  } catch (error) {
+    if (isDuplicateName(error)) throw httpError(409, "Tên điện thoại này đã có trong cửa hàng.");
+    throw error;
+  }
 }
 
 async function updateProduct(id, body) {
@@ -162,7 +169,12 @@ async function updateProduct(id, body) {
   if (!product) throw httpError(404, "Không tìm thấy sản phẩm.");
   const previousImages = productImageUrls(product);
   Object.assign(product, pickEditable(body));
-  await product.save();
+  try {
+    await product.save();
+  } catch (error) {
+    if (isDuplicateName(error)) throw httpError(409, "Tên điện thoại này đã có trong cửa hàng.");
+    throw error;
+  }
   const currentImages = new Set(productImageUrls(product));
   await deleteUnusedImages(previousImages.filter((url) => !currentImages.has(url)));
   return { product };
