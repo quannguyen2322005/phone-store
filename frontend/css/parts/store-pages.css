@@ -1,0 +1,128 @@
+/* Trang chủ, bộ lọc, trang giới thiệu/chi tiết và giao diện Mantine cho Admin. */
+/* Mantine (trang admin) có style toàn cục cho body. Selector html body ưu tiên hơn nên trang khách giữ nguyên giao diện. */
+html body { font-family: var(--font-ui); font-size: 16px; line-height: normal; color: var(--color-body-text); background: var(--color-canvas-default); }
+
+/* Trang chủ: giao diện gọn, ít trang trí và dùng chung các token ở :root. */
+.store-page { min-height: 100vh; color: var(--color-store-text); font-family: var(--font-store); }
+.store-page .topline { border-bottom: 1px solid var(--color-store-border); }
+.store-page .site-header { border-color: var(--color-store-border); }
+.store-page .searchbox input { border-color: var(--color-store-border); }
+.store-page .header-nav a:hover, .store-page .header-nav a.active, .store-page .brand-nav a:hover { color: var(--color-store-accent); }
+.store-page .button { border-color: var(--color-store-accent); }
+.store-page a:focus-visible, .store-page button:focus-visible, .store-page input:focus-visible, .store-page select:focus-visible { outline: 2px solid var(--color-store-accent); outline-offset: 2px; }
+
+@media (max-width: 700px) {
+  .hero-arrow { width: 30px; height: 30px; }
+  .hero-arrow-previous { left: var(--space-2); }
+  .hero-arrow-next { right: var(--space-2); }
+  .store-page .service-row { margin-bottom: var(--space-4); }
+  .store-page .product-content h3 { overflow: hidden; line-height: 1.4; text-overflow: ellipsis; white-space: normal; }
+  .store-page .product-price-line { flex-wrap: wrap; }
+  .store-page .product-card-footer .button { padding: 0 var(--space-2); }
+}
+
+/* Bộ lọc danh sách sản phẩm và trạng thái tải */
+.catalog-mobile-filter { display: none; }
+.active-filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 0 0 14px; }
+.filter-chip { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--color-store-border); border-radius: 999px; background: white; cursor: pointer; }
+.filter-chip span { color: var(--color-store-muted); font-size: 15px; line-height: 1; }
+.price-quick-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 9px; }
+.price-quick-filters button { min-height: 30px; padding: 4px; border: 1px solid var(--color-store-border); border-radius: var(--radius-control); color: var(--color-store-text); background: white; font-size: 11px; cursor: pointer; }
+.price-error, .catalog-error { color: #bd3f47; }
+.price-error { display: block; margin-top: 6px; font-size: 12px; }
+.catalog-error { margin: 0 0 10px; font-size: 12px; }
+.product-grid.is-loading { opacity: .48; transition: opacity .15s ease; }
+.product-skeleton { overflow: hidden; border-radius: var(--radius-control); }
+.product-skeleton > span { display: block; background: linear-gradient(100deg, #edf0f4 20%, #f7f8fa 40%, #edf0f4 60%); background-size: 200% 100%; animation: product-skeleton-shimmer 1.3s linear infinite; }
+.product-skeleton > div { display: grid; gap: 10px; padding: 14px; }
+.product-skeleton i { display: block; height: 10px; border-radius: 5px; background: #edf0f4; }
+.product-skeleton i:first-child { width: 45%; }
+.product-skeleton i:last-child { width: 65%; }
+@keyframes product-skeleton-shimmer { to { background-position-x: -200%; } }
+.empty-state .button { margin-top: 17px; }
+.pagination { align-items: center; }
+.pagination button { width: auto; padding: 0 10px; }
+.pagination button:disabled { opacity: .45; cursor: not-allowed; }
+.pagination .pagination-step { min-width: 62px; }
+.pagination .pagination-gap { min-width: 18px; color: var(--color-store-muted); text-align: center; }
+.filter-drawer { display: none; }
+@media (max-width: 700px) {
+  .catalog-layout { grid-template-columns: minmax(0, 1fr); }
+  .desktop-filter-panel { display: none; }
+  .catalog-mobile-filter { display: block; margin-bottom: 12px; }
+  .catalog-mobile-filter .button { min-height: 40px; font-size: 13px; }
+  .filter-drawer[open] { position: fixed; z-index: 1000; inset: auto 0 0; display: block; width: 100%; max-width: none; max-height: 88vh; margin: 0; padding: 0; overflow: auto; border: 0; border-radius: 16px 16px 0 0; color: var(--color-store-text); background: var(--color-store-surface); box-shadow: 0 -12px 40px rgb(16 28 44 / 18%); }
+  .filter-drawer::backdrop { background: rgb(14 24 38 / 48%); }
+  .filter-drawer-inner { position: relative; padding: 24px 18px 18px; }
+  .filter-drawer .filter-panel { display: block; padding: 0; border: 0; box-shadow: none; }
+  .filter-drawer .filter-group { display: block; width: 100%; }
+  .filter-drawer-close { position: absolute; top: 11px; right: 14px; width: 34px; height: 34px; border: 0; border-radius: 50%; color: var(--color-store-text); background: var(--color-store-canvas); font-size: 23px; cursor: pointer; }
+  .filter-results-button { position: sticky; bottom: 0; width: 100%; margin-top: 12px; }
+  .pagination { flex-wrap: wrap; }
+  .pagination button { padding: 0 7px; }
+  .pagination .pagination-step { min-width: 54px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-grid.is-loading { transition: none; }
+  .product-skeleton > span { animation: none; }
+}
+
+/* Các trang giới thiệu và chi tiết dùng chung kiểu chữ, màu và nhịp spacing của cửa hàng. */
+.about-page, .product-page { min-height: 100vh; color: var(--color-store-text); font-family: var(--font-store); }
+.about-page .hero-label { color: var(--color-store-accent); font-size: var(--font-size-small); letter-spacing: 0; text-transform: none; }
+.about-page .about-hero { grid-template-columns: 1fr 0.8fr; gap: var(--space-6); margin-bottom: var(--space-5); padding: var(--space-5); border-color: var(--color-store-border); box-shadow: none; }
+.about-page .about-hero h1 { margin: var(--space-2) 0; color: var(--color-store-text); line-height: 1.25; }
+.about-page .about-hero p, .about-page .story-card p { color: var(--color-store-muted); font-size: var(--font-size-body); line-height: 1.65; }
+.about-page .about-visual img { height: 280px; }
+.about-page .story-grid { gap: var(--space-3); margin-bottom: var(--space-5); }
+.about-page .story-card { border-color: var(--color-store-border); }
+.about-page .story-card h2 { margin-bottom: var(--space-2); color: var(--color-store-text); font-size: 17px; }
+.about-page .contact-card { padding: var(--space-5); }
+.about-page .contact-card h2 { margin: var(--space-2) 0 var(--space-4); font-family: var(--font-store); font-size: var(--font-size-section); }
+.about-page .contact-info { gap: var(--space-4); }
+.about-page .contact-info p { margin: 0; font-size: var(--font-size-body); line-height: 1.55; }
+.about-page .button, .product-page .button { border-color: var(--color-store-accent); }
+.about-page a:focus-visible, .product-page a:focus-visible, .product-page button:focus-visible { outline: 2px solid var(--color-store-accent); outline-offset: 2px; }
+.product-page .detail-image { border-color: var(--color-store-border); }
+.product-page .detail-image img { mix-blend-mode: multiply; }
+.product-page .detail-price { flex-wrap: wrap; margin-bottom: var(--space-1); }
+.product-page .option-chip { border-color: var(--color-store-border); }
+.product-page .specs-section { margin-bottom: var(--space-6); padding: var(--space-4); border-color: var(--color-store-border); border-radius: var(--radius-control); background: var(--color-store-surface); }
+.product-page .specs-section h2 { color: var(--color-store-text); font-family: var(--font-store); font-size: 18px; }
+.product-page .spec-table { color: var(--color-store-text); }
+
+/* Mantine admin: giữ bảng gọn, viền nhẹ và trạng thái thao tác dễ nhìn. */
+.admin-ui { --mantine-color-body: var(--color-store-canvas); --mantine-color-text: var(--color-store-text); min-height: 100vh; color: var(--color-store-text); background: var(--color-store-canvas) !important; font-family: var(--font-store); }
+.admin-ui .admin-topbar { border-bottom: 1px solid var(--color-store-border); background: var(--color-store-surface) !important; }
+.admin-ui .admin-topbar .mantine-Text-root { color: var(--color-store-text) !important; }
+.admin-ui .admin-topbar a { color: var(--color-store-muted) !important; }
+.admin-ui .mantine-Paper-root { border-color: var(--color-store-border); border-radius: var(--radius-control); box-shadow: none; }
+.admin-ui .mantine-Title-root { color: var(--color-store-text); font-family: var(--font-store); }
+.admin-ui .mantine-Text-root { font-family: var(--font-store); }
+.admin-ui .mantine-Button-root { border-radius: var(--radius-control); font-family: var(--font-store); }
+.admin-ui .mantine-Button-root[data-variant="filled"]:not([data-color="red"]) { border-color: var(--color-store-accent); background: var(--color-store-accent); }
+.admin-ui .mantine-Button-root[data-variant="filled"]:not([data-color="red"]):hover { background: #214a7d; }
+.admin-ui .mantine-Tabs-tab[data-active] { color: var(--color-store-accent); border-color: var(--color-store-accent); }
+.admin-ui .mantine-Table-table { font-size: var(--font-size-small); }
+.admin-ui .mantine-Table-th { color: var(--color-store-muted); font-size: var(--font-size-small); font-weight: 600; }
+.admin-ui .mantine-Table-tr:hover { background: var(--color-store-canvas); }
+.admin-ui .mantine-Badge-root { border-radius: 4px; }
+.admin-ui .mantine-Input-input, .admin-ui .mantine-Select-input { border-color: var(--color-store-border); border-radius: var(--radius-control); }
+.admin-ui .mantine-Button-root:focus-visible, .admin-ui a:focus-visible, .admin-ui input:focus-visible, .admin-ui button:focus-visible { outline: 2px solid var(--color-store-accent); outline-offset: 2px; }
+.mantine-Modal-content { border-radius: var(--radius-control); box-shadow: 0 8px 24px rgb(0 0 0 / 10%); }
+.mantine-Modal-header { border-bottom: 1px solid var(--color-store-border); }
+.mantine-Modal-title { color: var(--color-store-text); font-family: var(--font-store); font-weight: 700; }
+
+@media (max-width: 700px) {
+  .about-page .page-shell { padding-top: var(--space-4); }
+  .about-page .about-hero { grid-template-columns: 1fr; gap: var(--space-4); padding: var(--space-4); }
+  .about-page .about-visual img { height: 210px; }
+  .about-page .story-grid { grid-template-columns: 1fr; }
+  .about-page .contact-card { padding: var(--space-4); }
+  .about-page .contact-info { grid-template-columns: 1fr; gap: var(--space-3); }
+  .product-page .detail-actions { flex-wrap: wrap; }
+  .admin-ui .mantine-Container-root { padding-right: 12px; padding-left: 12px; }
+  .admin-ui .mantine-Tabs-tab { padding: 10px 12px; }
+}
+.auth-card{max-width:440px;margin:48px auto;padding:32px;border:1px solid #e5e7eb;background:#fff}.auth-card h1{margin:28px 0 8px}.auth-card>p{color:#68707b;margin:0 0 24px}.auth-card form,.auth-card label{display:grid;gap:12px}.auth-card form{gap:18px}.auth-card input{width:100%;padding:12px;border:1px solid #d6d9de}.auth-card .button{width:100%;justify-content:center}.auth-back{display:inline-block;margin-top:20px;color:#515966}.auth-error{padding:12px;border-radius:8px;background:var(--color-error-surface);color:var(--color-error-text)}
+.auth-card>p.auth-switch{margin:20px 0 0;text-align:center}.auth-switch a{font-weight:600}.auth-card label small{color:#68707b;font-weight:400}
