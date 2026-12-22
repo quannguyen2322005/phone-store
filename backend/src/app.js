@@ -11,6 +11,8 @@ const productRoutes = require("./routes/products");
 const orderRoutes = require("./routes/orders");
 const adminRoutes = require("./routes/admin");
 const imageRoutes = require("./routes/images");
+const { brandRouter, categoryRouter } = require("./routes/catalog");
+const addressRoutes = require("./routes/addresses");
 
 const app = express();
 if (env.isProduction) {
@@ -40,6 +42,9 @@ app.use("/api/products/images", imageRoutes.uploadRouter);
 app.use("/api/products", productRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/brands", brandRouter);
+app.use("/api/categories", categoryRouter);
+app.use("/api/me/addresses", addressRoutes);
 
 if (env.serveFrontend) {
   const frontendBuild = path.join(__dirname, "../../frontend/dist");

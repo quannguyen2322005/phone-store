@@ -1,5 +1,5 @@
 const express = require("express");
-const { requireAuth, optionalAuth, requireAdmin } = require("../middleware/auth");
+const { requireAuth, optionalAuth, requireStaff } = require("../middleware/auth");
 const { validateObjectId } = require("../middleware/validate");
 const { orderRateLimit, orderLookupRateLimit } = require("../middleware/rateLimit");
 const controller = require("../controllers/orderController");
@@ -15,20 +15,42 @@ router.post(
   controller.cancelMine,
 );
 router.get("/lookup", orderLookupRateLimit, controller.lookup);
-router.get("/", requireAuth, requireAdmin, controller.list);
+router.get("/", requireAuth, requireStaff, controller.list);
 router.patch(
   "/:id/payment-status",
   requireAuth,
-  requireAdmin,
+  requireStaff,
   validateObjectId("id", "Mã đơn hàng không hợp lệ."),
   controller.updatePaymentStatus,
 );
 router.patch(
   "/:id/status",
   requireAuth,
-  requireAdmin,
+  requireStaff,
   validateObjectId("id", "Mã đơn hàng không hợp lệ."),
   controller.updateStatus,
+);
+
+router.get(
+  "/:id/events",
+  requireAuth,
+  requireStaff,
+  validateObjectId("id", "Mã đơn hàng không hợp lệ."),
+  controller.events,
+);
+router.get(
+  "/:id/payments",
+  requireAuth,
+  requireStaff,
+  validateObjectId("id", "Mã đơn hàng không hợp lệ."),
+  controller.payments,
+);
+router.post(
+  "/:id/payments",
+  requireAuth,
+  requireStaff,
+  validateObjectId("id", "Mã đơn hàng không hợp lệ."),
+  controller.recordPayment,
 );
 
 module.exports = router;

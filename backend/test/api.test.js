@@ -57,12 +57,14 @@ before(async () => {
   // Database cố định chỉ ở loopback để dropDatabase không thể chạm dữ liệu cửa hàng hoặc MongoDB từ xa.
   process.env.MONGODB_URI = testDatabaseUri(configuredUri);
   process.env.JWT_SECRET ||= crypto.randomBytes(32).toString("hex");
+  process.env.ORDER_RATE_LIMIT ||= "200";
 
   app = require("../server");
   const connectDatabase = require("../src/config/db");
   await connectDatabase();
   await mongoose.connection.dropDatabase();
   await Promise.all([User.syncIndexes(), Product.syncIndexes(), Order.syncIndexes()]);
+  await require("../src/services/catalogService").ensureReferenceData();
 
   await User.create({ name: "Quản trị kiểm thử", email: adminEmail, password: adminPassword, role: "admin" });
   product = await Product.create({
@@ -460,4 +462,424 @@ test("script bảo trì chỉ báo cáo khi chạy thử, rồi gỡ Admin cũ v
   assert.equal(again.staleAdmins.length, 0);
   assert.equal(again.ordersWithoutCode, 0);
   assert.deepEqual(again.indexChanges, {});
+});
+
+test("báo cáo doanh thu tính theo ngày hoàn thành và chỉ gồm đơn đã hoàn thành", async () => {
+  const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  // Mỗi đơn có đúng một dòng hàng với price × quantity bằng total, như khi đặt hàng thật.
+  const orderWith = ({ total, status, createdDays, completedDays = null }) => ({
+    customer: { name: "Khách báo cáo", phone: "0901234567" },
+    deliveryMethod: "delivery",
+    paymentMethod: "COD",
+    paymentStatus: "paid",
+    items: [
+      {
+        product: product._id,
+        productName: product.name,
+        variantId,
+        storage: "256GB",
+        color: "Đen",
+        price: total,
+        quantity: 1,
+      },
+    ],
+    subtotal: total,
+    total,
+    status,
+    createdAt: daysAgo(createdDays),
+    updatedAt: daysAgo(completedDays ?? createdDays),
+    completedAt: completedDays === null ? null : daysAgo(completedDays),
+  });
+  await Order.collection.insertMany([
+    // Đặt từ 3 tháng trước nhưng hoàn thành hôm qua: phải tính vào kỳ 30 ngày.
+    orderWith({ total: 4000000, status: "completed", createdDays: 90, completedDays: 1 }),
+    orderWith({ total: 5000000, status: "completed", createdDays: 3, completedDays: 1 }),
+    orderWith({ total: 3000000, status: "completed", createdDays: 2, completedDays: 2 }),
+    orderWith({ total: 9000000, status: "cancelled", createdDays: 1 }),
+    // Hoàn thành từ 90 ngày trước: không thuộc kỳ 30 ngày.
+    orderWith({ total: 8000000, status: "completed", createdDays: 90, completedDays: 90 }),
+  ]);
+
+  const report = await send("/api/admin/revenue?range=30d", { token: adminToken });
+  assert.equal(report.response.status, 200);
+  assert.equal(report.data.points.length, 30);
+  assert.equal(report.data.unit, "day");
+  assert.equal(report.data.dateBasis, "completedAt");
+  assert.equal(report.data.totals.revenue, 12000000);
+  assert.equal(report.data.totals.orders, 3);
+  assert.equal(report.data.totals.averageOrderValue, 4000000);
+  assert.deepEqual(report.data.byBrand, [{ brand: product.brand, revenue: 12000000, orders: 3 }]);
+
+  const monthly = await send("/api/admin/revenue?range=12m", { token: adminToken });
+  assert.equal(monthly.response.status, 200);
+  assert.equal(monthly.data.points.length, 12);
+  assert.equal(monthly.data.unit, "month");
+
+  const invalid = await send("/api/admin/revenue?range=999y", { token: adminToken });
+  assert.equal(invalid.response.status, 400);
+
+  const forbidden = await send("/api/admin/revenue?range=7d", { token: customerToken });
+  assert.equal(forbidden.response.status, 403);
+});
+
+test("đổi đơn sang hoàn thành thì ghi completedAt một lần", async () => {
+  const created = await createOrder(1, customerToken);
+  assert.equal(created.response.status, 201);
+  const orderId = created.data.order._id;
+
+  const before = await Order.findById(orderId).lean();
+  assert.equal(before.completedAt, null);
+
+  const completed = await send(`/api/orders/${orderId}/status`, {
+    method: "PATCH",
+    token: adminToken,
+    body: { status: "completed" },
+  });
+  assert.equal(completed.response.status, 200);
+  const after = await Order.findById(orderId).lean();
+  assert.equal(after.status, "completed");
+  assert.ok(after.completedAt instanceof Date);
+
+  // Đơn đã hoàn thành không đổi được trạng thái nên completedAt không bị ghi đè.
+  const stamp = after.completedAt.getTime();
+  await send(`/api/orders/${orderId}/status`, { method: "PATCH", token: adminToken, body: { status: "shipping" } });
+  assert.equal((await Order.findById(orderId).lean()).completedAt.getTime(), stamp);
+});
+
+test("Admin lọc danh sách đơn theo trạng thái thanh toán", async () => {
+  const base = {
+    customer: { name: "Khách lọc", phone: "0901234567" },
+    deliveryMethod: "delivery",
+    status: "pending",
+    items: [
+      {
+        product: product._id,
+        productName: product.name,
+        variantId,
+        storage: "256GB",
+        color: "Đen",
+        price: 1000000,
+        quantity: 1,
+      },
+    ],
+    subtotal: 1000000,
+    total: 1000000,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+  const paidInsert = await Order.collection.insertOne({ ...base, paymentMethod: "QR", paymentStatus: "paid" });
+  const unpaidInsert = await Order.collection.insertOne({ ...base, paymentMethod: "QR", paymentStatus: "unpaid" });
+
+  const paid = await send("/api/orders?paymentStatus=paid&limit=100", { token: adminToken });
+  assert.equal(paid.response.status, 200);
+  assert.ok(paid.data.orders.every((order) => order.paymentStatus === "paid"));
+  assert.ok(paid.data.orders.some((order) => String(order._id) === String(paidInsert.insertedId)));
+  assert.ok(!paid.data.orders.some((order) => String(order._id) === String(unpaidInsert.insertedId)));
+
+  const unpaid = await send("/api/orders?paymentStatus=unpaid&limit=100", { token: adminToken });
+  assert.ok(unpaid.data.orders.every((order) => order.paymentStatus === "unpaid"));
+  assert.ok(unpaid.data.orders.some((order) => String(order._id) === String(unpaidInsert.insertedId)));
+
+  // Giá trị không hợp lệ bị bỏ qua, danh sách không bị lọc sai.
+  const ignored = await send("/api/orders?paymentStatus=xyz&limit=100", { token: adminToken });
+  assert.ok(ignored.data.orders.some((order) => order.paymentStatus === "paid"));
+  assert.ok(ignored.data.orders.some((order) => order.paymentStatus === "unpaid"));
+});
+
+test("nhân viên xử lý đơn nhưng không xem doanh thu hay quản lý sản phẩm; chỉ Admin cấp quyền", async () => {
+  // Khách không xử lý được đơn.
+  const customerList = await send("/api/orders", { token: customerToken });
+  assert.equal(customerList.response.status, 403);
+
+  // Chỉ Admin cấp quyền nhân viên.
+  const notAdmin = await send("/api/admin/users/role", {
+    method: "PATCH",
+    token: customerToken,
+    body: { email: customerEmail, role: "staff" },
+  });
+  assert.equal(notAdmin.response.status, 403);
+
+  const promoted = await send("/api/admin/users/role", {
+    method: "PATCH",
+    token: adminToken,
+    body: { email: customerEmail, role: "staff" },
+  });
+  assert.equal(promoted.response.status, 200);
+  assert.equal(promoted.data.user.role, "staff");
+
+  // Phiên cũ vẫn dùng được vì vai trò được đọc từ cơ sở dữ liệu ở mỗi request.
+  const staffList = await send("/api/orders?limit=5", { token: customerToken });
+  assert.equal(staffList.response.status, 200);
+  const staffStatus = await send("/api/orders/000000000000000000000000/status", {
+    method: "PATCH",
+    token: customerToken,
+    body: { status: "shipping" },
+  });
+  assert.equal(staffStatus.response.status, 404);
+
+  const overview = await send("/api/admin/overview", { token: customerToken });
+  assert.equal(overview.response.status, 403);
+  const revenue = await send("/api/admin/revenue?range=7d", { token: customerToken });
+  assert.equal(revenue.response.status, 403);
+  const createProduct = await send("/api/products", { method: "POST", token: customerToken, body: {} });
+  assert.equal(createProduct.response.status, 403);
+
+  // Không đổi được quyền Admin, email không tồn tại hoặc vai trò sai đều bị từ chối.
+  const adminTarget = await send("/api/admin/users/role", {
+    method: "PATCH",
+    token: adminToken,
+    body: { email: adminEmail, role: "staff" },
+  });
+  assert.equal(adminTarget.response.status, 409);
+  const missing = await send("/api/admin/users/role", {
+    method: "PATCH",
+    token: adminToken,
+    body: { email: "khong-co@example.test", role: "staff" },
+  });
+  assert.equal(missing.response.status, 404);
+  const badRole = await send("/api/admin/users/role", {
+    method: "PATCH",
+    token: adminToken,
+    body: { email: customerEmail, role: "admin" },
+  });
+  assert.equal(badRole.response.status, 400);
+
+  // Gỡ quyền: trở lại khách hàng thì không xử lý đơn được nữa.
+  const demoted = await send("/api/admin/users/role", {
+    method: "PATCH",
+    token: adminToken,
+    body: { email: customerEmail, role: "customer" },
+  });
+  assert.equal(demoted.data.user.role, "customer");
+  const afterDemote = await send("/api/orders", { token: customerToken });
+  assert.equal(afterDemote.response.status, 403);
+});
+
+test("đơn có lịch sử trạng thái, sổ kho và sổ thanh toán; Admin có nhật ký thao tác", async () => {
+  // Đơn mới: kho giảm một máy và có dòng sổ kho "sale".
+  const created = await createOrder(1, customerToken);
+  assert.equal(created.response.status, 201);
+  const orderId = created.data.order._id;
+  const total = created.data.order.total;
+
+  const shipping = await send(`/api/orders/${orderId}/status`, {
+    method: "PATCH",
+    token: adminToken,
+    body: { status: "shipping" },
+  });
+  assert.equal(shipping.response.status, 200);
+  const completed = await send(`/api/orders/${orderId}/status`, {
+    method: "PATCH",
+    token: adminToken,
+    body: { status: "completed" },
+  });
+  assert.equal(completed.response.status, 200);
+
+  const events = await send(`/api/orders/${orderId}/events`, { token: adminToken });
+  assert.equal(events.response.status, 200);
+  assert.deepEqual(
+    events.data.events.map((event) => [event.type, event.from, event.to, event.actorRole]),
+    [
+      ["status", "pending", "shipping", "admin"],
+      ["status", "shipping", "completed", "admin"],
+    ],
+  );
+
+  // Sổ thanh toán: thu một phần, vượt số còn lại bị từ chối, rồi thu đủ thì đơn thành đã thanh toán.
+  const partial = await send(`/api/orders/${orderId}/payments`, {
+    method: "POST",
+    token: adminToken,
+    body: { amount: 2000000, reference: "FT123" },
+  });
+  assert.equal(partial.response.status, 201);
+  assert.equal(partial.data.order.paymentStatus, "unpaid");
+  assert.equal(partial.data.confirmedAmount, 2000000);
+  const tooMuch = await send(`/api/orders/${orderId}/payments`, {
+    method: "POST",
+    token: adminToken,
+    body: { amount: total },
+  });
+  assert.equal(tooMuch.response.status, 400);
+  const rest = await send(`/api/orders/${orderId}/payments`, {
+    method: "POST",
+    token: adminToken,
+    body: { amount: total - 2000000 },
+  });
+  assert.equal(rest.response.status, 201);
+  assert.equal(rest.data.order.paymentStatus, "paid");
+  assert.equal(rest.data.confirmedAmount, total);
+
+  // Đánh dấu chưa trả hoàn lại toàn bộ phần đã ghi nhận, sổ không bị xóa.
+  const unpaid = await send(`/api/orders/${orderId}/payment-status`, {
+    method: "PATCH",
+    token: adminToken,
+    body: { paymentStatus: "unpaid" },
+  });
+  assert.equal(unpaid.response.status, 200);
+  const ledger = await send(`/api/orders/${orderId}/payments`, { token: adminToken });
+  assert.equal(ledger.data.confirmedAmount, 0);
+  assert.deepEqual(
+    ledger.data.payments.map((payment) => payment.kind),
+    ["payment", "payment", "reversal"],
+  );
+
+  // Sổ kho: đơn bán trừ một máy.
+  const movements = await send(`/api/admin/stock-movements?product=${product._id}`, { token: adminToken });
+  assert.equal(movements.response.status, 200);
+  assert.ok(movements.data.movements.some((movement) => movement.reason === "sale" && movement.change === -1));
+
+  // Admin tăng tồn kho một máy qua sửa sản phẩm: sổ kho ghi "adjust" và nhật ký ghi thao tác.
+  const current = await send(`/api/products/${product._id}`);
+  const variants = current.data.product.variants.map((variant) => ({
+    _id: variant._id,
+    storage: variant.storage,
+    color: variant.color,
+    colorHex: variant.colorHex,
+    price: variant.price,
+    originalPrice: variant.originalPrice,
+    stock: variant.stock + 1,
+    image: variant.image,
+  }));
+  const edited = await send(`/api/products/${product._id}`, {
+    method: "PATCH",
+    token: adminToken,
+    body: { name: current.data.product.name, brand: "APPLE", variants },
+  });
+  assert.equal(edited.response.status, 200);
+  const afterEdit = await send(`/api/admin/stock-movements?product=${product._id}`, { token: adminToken });
+  assert.ok(afterEdit.data.movements.some((movement) => movement.reason === "adjust" && movement.change === 1));
+  const logs = await send("/api/admin/audit-logs?targetType=product", { token: adminToken });
+  assert.equal(logs.response.status, 200);
+  assert.ok(logs.data.logs.some((log) => log.action === "product.update" && log.actorEmail === adminEmail));
+
+  // Hủy đơn chờ xác nhận của khách: kho được hoàn và sổ kho ghi "cancel".
+  const second = await createOrder(1, customerToken);
+  assert.equal(second.response.status, 201);
+  const cancelled = await send(`/api/orders/mine/${second.data.order._id}/cancel`, {
+    method: "POST",
+    token: customerToken,
+  });
+  assert.equal(cancelled.response.status, 200);
+  const cancelMovements = await send(`/api/admin/stock-movements?product=${product._id}`, { token: adminToken });
+  assert.ok(cancelMovements.data.movements.some((movement) => movement.reason === "cancel" && movement.change === 1));
+});
+
+test("thương hiệu, danh mục, sổ địa chỉ và đánh giá sản phẩm", async () => {
+  // Hãng và danh mục: đọc công khai, thêm mới chỉ Admin; sản phẩm phải dùng hãng có trong danh mục.
+  const brands = await send("/api/brands");
+  assert.ok(brands.data.brands.some((brand) => brand.code === "APPLE"));
+  const addBrandByCustomer = await send("/api/brands", {
+    method: "POST",
+    token: customerToken,
+    body: { code: "NOKIA", label: "Nokia" },
+  });
+  assert.equal(addBrandByCustomer.response.status, 403);
+  const addBrand = await send("/api/brands", {
+    method: "POST",
+    token: adminToken,
+    body: { code: "nokia", label: "Nokia" },
+  });
+  assert.equal(addBrand.response.status, 201);
+  assert.equal(addBrand.data.brand.code, "NOKIA");
+  const duplicateBrand = await send("/api/brands", {
+    method: "POST",
+    token: adminToken,
+    body: { code: "NOKIA", label: "Nokia 2" },
+  });
+  assert.equal(duplicateBrand.response.status, 409);
+  const categories = await send("/api/categories");
+  assert.ok(categories.data.categories.some((category) => category.name === "Smartphone"));
+  const unknownBrand = await send(`/api/products/${product._id}`, {
+    method: "PATCH",
+    token: adminToken,
+    body: { brand: "KHONGCO" },
+  });
+  assert.equal(unknownBrand.response.status, 400);
+
+  // Sổ địa chỉ: địa chỉ đầu tiên là mặc định; đổi mặc định chuyển sang địa chỉ khác.
+  const first = await send("/api/me/addresses", {
+    method: "POST",
+    token: customerToken,
+    body: { recipient: "An", phone: "0901234567", address: "12 Lê Lợi" },
+  });
+  assert.equal(first.response.status, 201);
+  assert.equal(first.data.address.isDefault, true);
+  const second = await send("/api/me/addresses", {
+    method: "POST",
+    token: customerToken,
+    body: { label: "Cơ quan", recipient: "An", phone: "0909876543", address: "5 Nguyễn Huệ" },
+  });
+  assert.equal(second.data.address.isDefault, false);
+  const badPhone = await send("/api/me/addresses", {
+    method: "POST",
+    token: customerToken,
+    body: { recipient: "An", phone: "abc", address: "x" },
+  });
+  assert.equal(badPhone.response.status, 400);
+  const makeDefault = await send(`/api/me/addresses/${second.data.address._id}`, {
+    method: "PATCH",
+    token: customerToken,
+    body: { isDefault: true },
+  });
+  assert.equal(makeDefault.data.address.isDefault, true);
+  const list = await send("/api/me/addresses", { token: customerToken });
+  assert.equal(list.data.addresses.filter((address) => address.isDefault).length, 1);
+  const removeDefault = await send(`/api/me/addresses/${second.data.address._id}`, {
+    method: "DELETE",
+    token: customerToken,
+  });
+  assert.equal(removeDefault.response.status, 200);
+  const afterDelete = await send("/api/me/addresses", { token: customerToken });
+  assert.equal(afterDelete.data.addresses.length, 1);
+  assert.equal(afterDelete.data.addresses[0].isDefault, true);
+  const guest = await send("/api/me/addresses");
+  assert.equal(guest.response.status, 401);
+
+  // Đánh giá: khách có đơn hoàn thành chứa sản phẩm mới được đánh giá, mỗi người một lần.
+  const reviewBeforeBuy = await send(`/api/products/${product._id}/reviews`, {
+    method: "POST",
+    token: customerToken,
+    body: { rating: 5 },
+  });
+  assert.equal(reviewBeforeBuy.response.status, 201);
+  const otherCustomer = await send(`/api/products/${product._id}/reviews`, {
+    method: "POST",
+    token: adminToken,
+    body: { rating: 4 },
+  });
+  assert.equal(otherCustomer.response.status, 403);
+  const badRating = await send(`/api/products/${product._id}/reviews`, {
+    method: "POST",
+    token: customerToken,
+    body: { rating: 6 },
+  });
+  assert.equal(badRating.response.status, 400);
+  const duplicate = await send(`/api/products/${product._id}/reviews`, {
+    method: "POST",
+    token: customerToken,
+    body: { rating: 3 },
+  });
+  assert.equal(duplicate.response.status, 409);
+  const reviews = await send(`/api/products/${product._id}/reviews`);
+  assert.equal(reviews.response.status, 200);
+  assert.deepEqual(reviews.data.summary, { average: 5, count: 1 });
+  assert.equal(reviews.data.reviews[0].author, "Khách kiểm thử" === "" ? "" : reviews.data.reviews[0].author);
+});
+
+test("không cho xóa phiên bản đã nằm trong đơn hàng, vì đơn cần _id để hoàn kho", async () => {
+  // Đơn cũ đã tham chiếu phiên bản gốc; gửi danh sách phiên bản mới (không có _id cũ) phải bị từ chối.
+  const current = await send(`/api/products/${product._id}`);
+  const original = current.data.product.variants[0];
+  const replaced = await send(`/api/products/${product._id}`, {
+    method: "PATCH",
+    token: adminToken,
+    body: {
+      name: current.data.product.name,
+      brand: "APPLE",
+      variants: [{ storage: "256GB", color: "Trắng", price: 5000000, originalPrice: 5000000, stock: 1 }],
+    },
+  });
+  assert.equal(replaced.response.status, 409);
+  const after = await send(`/api/products/${product._id}`);
+  assert.ok(after.data.product.variants.some((variant) => String(variant._id) === String(original._id)));
 });

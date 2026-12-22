@@ -70,10 +70,11 @@ export function ProtectedRoute({ children, admin = false }) {
       </main>
     );
   if (!token || !user) return <Navigate to="/login" replace state={{ from: location }} />;
-  if (admin && user.role !== "admin")
+  // Trang quản trị mở cho Admin và nhân viên; phần nào chỉ dành cho Admin được ẩn trong trang đó.
+  if (admin && !["admin", "staff"].includes(user.role))
     return (
       <main className="container page-shell">
-        <div className="empty-state">Tài khoản này không có quyền quản trị.</div>
+        <div className="empty-state">Tài khoản này không có quyền truy cập trang quản trị.</div>
       </main>
     );
   return children;

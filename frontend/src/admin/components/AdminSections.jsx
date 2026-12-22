@@ -14,7 +14,7 @@ import {
 } from "@mantine/core";
 import { money } from "../../utils/format.js";
 import { AdminPager, AdminStatCard, AdminTabState, OrdersTable, ProductsTable } from "./AdminWidgets.jsx";
-import { BRAND_OPTIONS, ORDER_FILTERS } from "../data.js";
+import { BRAND_OPTIONS, ORDER_FILTERS, PAYMENT_FILTERS } from "../data.js";
 
 export function AdminOverview({ overview, loading, onOpenProduct }) {
   return (
@@ -66,6 +66,7 @@ export function AdminOverview({ overview, loading, onOpenProduct }) {
 }
 
 export function AdminManagement({
+  isAdmin,
   tab,
   setTab,
   setError,
@@ -86,6 +87,8 @@ export function AdminManagement({
   orderTotal,
   orderStatus,
   setOrderStatus,
+  orderPayment,
+  setOrderPayment,
   orderSearch,
   setOrderSearch,
   setOrderPage,
@@ -105,52 +108,54 @@ export function AdminManagement({
         }}
       >
         <Tabs.List mb="md">
-          <Tabs.Tab value="products">Sản phẩm</Tabs.Tab>
+          {isAdmin && <Tabs.Tab value="products">Sản phẩm</Tabs.Tab>}
           <Tabs.Tab value="orders">Đơn hàng</Tabs.Tab>
         </Tabs.List>
-        <Tabs.Panel value="products">
-          <Group justify="space-between" align="flex-end" mb="sm" wrap="wrap">
-            <Stack gap={4}>
-              <Title order={4}>Danh sách sản phẩm ({productTotal})</Title>
-              <Text size="xs" c="dimmed">
-                Tìm kiếm khớp theo từ nguyên trong tên hoặc thương hiệu.
-              </Text>
-            </Stack>
-            <Group gap="xs" align="flex-end" wrap="wrap">
-              <TextInput
-                label="Tìm sản phẩm"
-                placeholder="Nhập tên sản phẩm"
-                value={productSearch}
-                maxLength={100}
-                onChange={(event) => {
-                  setProductSearch(event.currentTarget.value);
-                  setProductPage(1);
-                }}
-              />
-              <Select
-                label="Thương hiệu"
-                placeholder="Tất cả thương hiệu"
-                clearable
-                data={BRAND_OPTIONS}
-                value={productBrand}
-                onChange={(value) => {
-                  setProductBrand(value);
-                  setProductPage(1);
-                }}
-              />
-              <Button variant="default" size="xs" onClick={seedProducts}>
-                Thêm dữ liệu mẫu
-              </Button>
-              <Button size="xs" onClick={() => setModalProduct(null)}>
-                + Thêm sản phẩm
-              </Button>
+        {isAdmin && (
+          <Tabs.Panel value="products">
+            <Group justify="space-between" align="flex-end" mb="sm" wrap="wrap">
+              <Stack gap={4}>
+                <Title order={4}>Danh sách sản phẩm ({productTotal})</Title>
+                <Text size="xs" c="dimmed">
+                  Tìm kiếm khớp theo từ nguyên trong tên hoặc thương hiệu.
+                </Text>
+              </Stack>
+              <Group gap="xs" align="flex-end" wrap="wrap">
+                <TextInput
+                  label="Tìm sản phẩm"
+                  placeholder="Nhập tên sản phẩm"
+                  value={productSearch}
+                  maxLength={100}
+                  onChange={(event) => {
+                    setProductSearch(event.currentTarget.value);
+                    setProductPage(1);
+                  }}
+                />
+                <Select
+                  label="Thương hiệu"
+                  placeholder="Tất cả thương hiệu"
+                  clearable
+                  data={BRAND_OPTIONS}
+                  value={productBrand}
+                  onChange={(value) => {
+                    setProductBrand(value);
+                    setProductPage(1);
+                  }}
+                />
+                <Button variant="default" size="xs" onClick={seedProducts}>
+                  Thêm dữ liệu mẫu
+                </Button>
+                <Button size="xs" onClick={() => setModalProduct(null)}>
+                  + Thêm sản phẩm
+                </Button>
+              </Group>
             </Group>
-          </Group>
-          <AdminTabState loading={loading} error={error}>
-            <ProductsTable products={products} onEdit={setModalProduct} onDelete={askRemoveProduct} />
-            <AdminPager page={productPage} pages={productPages} onChange={setProductPage} />
-          </AdminTabState>
-        </Tabs.Panel>
+            <AdminTabState loading={loading} error={error}>
+              <ProductsTable products={products} onEdit={setModalProduct} onDelete={askRemoveProduct} />
+              <AdminPager page={productPage} pages={productPages} onChange={setProductPage} />
+            </AdminTabState>
+          </Tabs.Panel>
+        )}
         <Tabs.Panel value="orders">
           <Group justify="space-between" align="flex-end" mb="sm" wrap="wrap">
             <Title order={4}>Đơn hàng ({orderTotal})</Title>
@@ -161,6 +166,16 @@ export function AdminManagement({
                 value={orderStatus}
                 onChange={(value) => {
                   setOrderStatus(value || "");
+                  setOrderPage(1);
+                }}
+                allowDeselect={false}
+              />
+              <Select
+                label="Thanh toán"
+                data={PAYMENT_FILTERS}
+                value={orderPayment}
+                onChange={(value) => {
+                  setOrderPayment(value || "");
                   setOrderPage(1);
                 }}
                 allowDeselect={false}

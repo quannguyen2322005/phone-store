@@ -1,5 +1,8 @@
 const mongoose = require("mongoose");
 const Product = require("../models/Product");
+const StockMovement = require("../models/StockMovement");
+const { assertBrandExists, assertCategoryExists } = require("./catalogService");
+const { logAudit } = require("./auditService");
 const Order = require("../models/Order");
 const { getSampleProducts } = require("./sampleProducts");
 const { httpError } = require("../utils/httpError");
@@ -155,19 +158,46 @@ async function getProduct(id) {
 
 const isDuplicateName = (error) => error?.code === 11000 && (error.keyPattern?.name || error.keyValue?.name);
 
-async function createProduct(body) {
+// Hãng và danh mục phải tồn tại trong danh mục quản lý; chỉ kiểm tra những trường được gửi lên.
+async function assertReferenceFields(body) {
+  if (body?.brand !== undefined) await assertBrandExists(body.brand);
+  if (body?.category !== undefined) await assertCategoryExists(body.category);
+}
+
+async function createProduct(body, actor) {
+  await assertReferenceFields(body);
   try {
-    return { product: await Product.create(pickEditable(body)) };
+    const product = await Product.create(pickEditable(body));
+    await logAudit({
+      actor,
+      action: "product.create",
+      targetType: "product",
+      targetId: product._id,
+      details: { name: product.name, brand: product.brand },
+    });
+    return { product };
   } catch (error) {
     if (isDuplicateName(error)) throw httpError(409, "Tên điện thoại này đã có trong cửa hàng.");
     throw error;
   }
 }
 
-async function updateProduct(id, body) {
+async function updateProduct(id, body, actor) {
+  await assertReferenceFields(body);
   const product = await Product.findById(id);
   if (!product) throw httpError(404, "Không tìm thấy sản phẩm.");
+  // Đơn hàng tham chiếu phiên bản theo _id; không cho xóa phiên bản đã có trong đơn (sẽ hỏng hoàn kho).
+  if (Array.isArray(body?.variants)) {
+    const keptIds = new Set(body.variants.filter((variant) => variant?._id).map((variant) => String(variant._id)));
+    const removedIds = product.variants
+      .map((variant) => variant._id)
+      .filter((variantId) => !keptIds.has(String(variantId)));
+    if (removedIds.length && (await Order.exists({ "items.variantId": { $in: removedIds } }))) {
+      throw httpError(409, "Không thể xóa phiên bản đã có trong đơn hàng. Hãy giữ nguyên phiên bản đó (gửi kèm _id).");
+    }
+  }
   const previousImages = productImageUrls(product);
+  const previousStock = new Map(product.variants.map((variant) => [String(variant._id), variant.stock]));
   Object.assign(product, pickEditable(body));
   try {
     await product.save();
@@ -175,17 +205,44 @@ async function updateProduct(id, body) {
     if (isDuplicateName(error)) throw httpError(409, "Tên điện thoại này đã có trong cửa hàng.");
     throw error;
   }
+  // Mọi thay đổi tồn kho của phiên bản do Admin sửa đều vào sổ kho.
+  const adjustments = product.variants
+    .filter(
+      (variant) => previousStock.has(String(variant._id)) && previousStock.get(String(variant._id)) !== variant.stock,
+    )
+    .map((variant) => ({
+      product: product._id,
+      variantId: variant._id,
+      change: variant.stock - previousStock.get(String(variant._id)),
+      reason: "adjust",
+      actor: actor?.id || null,
+    }));
+  if (adjustments.length) await StockMovement.insertMany(adjustments);
+  await logAudit({
+    actor,
+    action: "product.update",
+    targetType: "product",
+    targetId: product._id,
+    details: { name: product.name, fields: Object.keys(pickEditable(body)) },
+  });
   const currentImages = new Set(productImageUrls(product));
   await deleteUnusedImages(previousImages.filter((url) => !currentImages.has(url)));
   return { product };
 }
 
-async function deleteProduct(id) {
+async function deleteProduct(id, actor) {
   const openOrder = await Order.exists({ status: { $in: ["pending", "shipping"] }, "items.product": id });
   if (openOrder) throw httpError(409, "Không thể xóa sản phẩm đang nằm trong đơn hàng chưa hoàn tất.");
   const product = await Product.findByIdAndDelete(id);
   if (!product) throw httpError(404, "Không tìm thấy sản phẩm.");
   await deleteUnusedImages(productImageUrls(product));
+  await logAudit({
+    actor,
+    action: "product.delete",
+    targetType: "product",
+    targetId: id,
+    details: { name: product.name },
+  });
   return { message: "Đã xóa sản phẩm." };
 }
 

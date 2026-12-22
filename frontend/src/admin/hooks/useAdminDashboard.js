@@ -5,10 +5,11 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { PAGE_SIZE, notify } from "../data.js";
 
 export function useAdminDashboard() {
-  const { token, logout } = useAuth();
+  const { token, user, logout } = useAuth();
+  const isAdmin = user?.role === "admin";
   const [overview, setOverview] = useState(null);
   const [overviewLoading, setOverviewLoading] = useState(true);
-  const [tab, setTab] = useState("products");
+  const [tab, setTab] = useState(isAdmin ? "products" : "orders");
   const [products, setProducts] = useState([]);
   const [productSearch, setProductSearch] = useState("");
   const [productBrand, setProductBrand] = useState(null);
@@ -19,6 +20,7 @@ export function useAdminDashboard() {
   const [orders, setOrders] = useState([]);
   const [orderSearch, setOrderSearch] = useState("");
   const [orderStatus, setOrderStatus] = useState("");
+  const [orderPayment, setOrderPayment] = useState("");
   const [debouncedOrderSearch] = useDebouncedValue(orderSearch, 400);
   const [orderTotal, setOrderTotal] = useState(0);
   const [orderPage, setOrderPage] = useState(1);
@@ -45,6 +47,8 @@ export function useAdminDashboard() {
   );
 
   const refreshOverview = useCallback(async () => {
+    // Tổng quan và doanh thu chỉ dành cho Admin.
+    if (!isAdmin) return;
     setOverviewLoading(true);
     try {
       setOverview(await api.getOverview());
@@ -53,7 +57,7 @@ export function useAdminDashboard() {
     } finally {
       setOverviewLoading(false);
     }
-  }, [reportError]);
+  }, [isAdmin, reportError]);
 
   const loadProducts = useCallback(
     async (page) => {
@@ -90,7 +94,13 @@ export function useAdminDashboard() {
       setLoading(true);
       setError("");
       try {
-        const result = await api.getOrders({ page, limit: PAGE_SIZE, status: orderStatus, q: debouncedOrderSearch });
+        const result = await api.getOrders({
+          page,
+          limit: PAGE_SIZE,
+          status: orderStatus,
+          paymentStatus: orderPayment,
+          q: debouncedOrderSearch,
+        });
         const pages = result.pagination?.pages || 1;
         setOrderTotal(result.pagination?.total || 0);
         setOrderPages(pages);
@@ -106,7 +116,7 @@ export function useAdminDashboard() {
         setLoading(false);
       }
     },
-    [debouncedOrderSearch, orderStatus, reportError],
+    [debouncedOrderSearch, orderStatus, orderPayment, reportError],
   );
 
   // Chỉ đăng xuất khi backend từ chối phiên; lỗi mạng tạm thời không làm mất phiên đang dùng.
@@ -114,9 +124,13 @@ export function useAdminDashboard() {
     if (!token) return;
     refreshOverview();
   }, [token, refreshOverview]);
+  // Nhân viên không quản lý sản phẩm nên luôn ở tab Đơn hàng.
   useEffect(() => {
-    if (token && tab === "products") loadProducts(productPage);
-  }, [token, tab, productPage, loadProducts]);
+    if (!isAdmin && tab === "products") setTab("orders");
+  }, [isAdmin, tab]);
+  useEffect(() => {
+    if (token && isAdmin && tab === "products") loadProducts(productPage);
+  }, [token, isAdmin, tab, productPage, loadProducts]);
   useEffect(() => {
     if (token && tab === "orders") loadOrders(orderPage);
   }, [token, tab, orderPage, loadOrders]);
@@ -185,6 +199,12 @@ export function useAdminDashboard() {
     }
     await loadOrders(orderPage);
   }
+  // Sau khi ghi nhận khoản thu: cập nhật đơn đang mở, danh sách đơn và tổng quan.
+  function applyRecordedPayment(updatedOrder) {
+    setSelectedOrder(updatedOrder);
+    loadOrders(orderPage);
+    refreshOverview();
+  }
   async function openLowStockProduct(id) {
     try {
       const result = await api.getProduct(id);
@@ -211,6 +231,7 @@ export function useAdminDashboard() {
     token,
     overview,
     overviewLoading,
+    isAdmin,
     tab,
     setTab,
     products,
@@ -227,6 +248,8 @@ export function useAdminDashboard() {
     setOrderSearch,
     orderStatus,
     setOrderStatus,
+    orderPayment,
+    setOrderPayment,
     orderTotal,
     orderPage,
     setOrderPage,
@@ -247,6 +270,7 @@ export function useAdminDashboard() {
     askRemoveProduct,
     seedProducts,
     applyPaymentStatus,
+    applyRecordedPayment,
     changeOrderStatus,
     openLowStockProduct,
   };

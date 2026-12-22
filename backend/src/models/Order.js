@@ -36,6 +36,8 @@ const orderSchema = new mongoose.Schema(
     paymentMethod: { type: String, enum: ["COD", "QR"], required: true },
     paymentStatus: { type: String, enum: ["unpaid", "paid"], default: "unpaid" },
     status: { type: String, enum: ["pending", "shipping", "completed", "cancelled"], default: "pending" },
+    // Thời điểm đơn chuyển sang completed; null với đơn chưa hoàn thành và đơn hoàn thành trước khi có trường này.
+    completedAt: { type: Date, default: null },
     note: { type: String, trim: true, maxlength: 500, default: "" },
   },
   { timestamps: true },

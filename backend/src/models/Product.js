@@ -26,7 +26,7 @@ const productSchema = new mongoose.Schema(
       required: true,
       trim: true,
       uppercase: true,
-      enum: ["APPLE", "SAMSUNG", "XIAOMI", "OPPO", "ONEPLUS", "VIVO", "GOOGLE"],
+      // Hãng được kiểm tra theo danh mục Brand trong catalogService, không còn enum cố định.
     },
     category: {
       type: String,

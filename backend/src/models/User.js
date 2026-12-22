@@ -14,7 +14,7 @@ const userSchema = new mongoose.Schema(
       match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
     },
     password: { type: String, required: true, minlength: 8, select: false },
-    role: { type: String, enum: ["admin", "customer"], default: "customer" },
+    role: { type: String, enum: ["admin", "staff", "customer"], default: "customer" },
   },
   { timestamps: true },
 );

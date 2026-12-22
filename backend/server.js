@@ -2,6 +2,7 @@ const app = require("./src/app");
 const env = require("./src/config/env");
 const connectDatabase = require("./src/config/db");
 const User = require("./src/models/User");
+const { ensureReferenceData } = require("./src/services/catalogService");
 
 async function bootstrapAdmin() {
   const { adminEmail: email, adminPassword: password } = env;
@@ -34,6 +35,7 @@ async function start() {
     throw new Error("Hãy đặt JWT_SECRET thành một chuỗi bí mật riêng trong backend/.env trước khi khởi động.");
   }
   await connectDatabase();
+  await ensureReferenceData();
   await bootstrapAdmin();
   app.listen(env.port, () => console.info(`Phone Store API đang chạy trên cổng ${env.port}`));
 }

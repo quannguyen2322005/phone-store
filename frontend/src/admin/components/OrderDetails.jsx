@@ -4,8 +4,9 @@ import { useMediaQuery } from "@mantine/hooks";
 import { money } from "../../utils/format.js";
 import { formatDateTime, STATUS_COLORS, STATUS_OPTIONS } from "../data.js";
 import { PaymentBadge } from "./AdminWidgets.jsx";
+import { OrderLedger } from "./OrderLedger.jsx";
 
-export function OrderDrawer({ order, onClose, onStatus, onPaymentStatus }) {
+export function OrderDrawer({ order, onClose, onStatus, onPaymentStatus, onRecordPayment }) {
   const isMobile = useMediaQuery("(max-width: 48em)");
   if (!order) return <Drawer opened={false} onClose={onClose} />;
   const statusLabel = STATUS_OPTIONS.find((item) => item.value === order.status)?.label || order.status;
@@ -73,7 +74,7 @@ export function OrderDrawer({ order, onClose, onStatus, onPaymentStatus }) {
         </Group>
         <Group justify="space-between">
           <Text size="sm">Trạng thái thanh toán</Text>
-          <PaymentBadge paymentStatus={order.paymentStatus} />
+          <PaymentBadge paymentStatus={order.paymentStatus} paymentMethod={order.paymentMethod} />
         </Group>
         <Switch
           label={order.paymentStatus === "paid" ? "Đã thanh toán" : "Chưa thanh toán"}
@@ -97,6 +98,9 @@ export function OrderDrawer({ order, onClose, onStatus, onPaymentStatus }) {
             />
           )}
         </div>
+        <Divider />
+        <OrderLedger order={order} onRecorded={onRecordPayment} />
+        <Divider />
         <div>
           <Text fw={700} mb={4}>
             Ghi chú

@@ -165,7 +165,7 @@ export function OrdersTable({ orders, onOpen }) {
                   </Text>
                 </Table.Td>
                 <Table.Td>
-                  <PaymentBadge paymentStatus={order.paymentStatus} />
+                  <PaymentBadge paymentStatus={order.paymentStatus} paymentMethod={order.paymentMethod} />
                 </Table.Td>
                 <Table.Td>
                   <Badge color={STATUS_COLORS[order.status] || "gray"}>
@@ -192,11 +192,25 @@ export function OrdersTable({ orders, onOpen }) {
   );
 }
 
-export function PaymentBadge({ paymentStatus }) {
-  const paid = paymentStatus === "paid";
+// Đơn chưa thanh toán được gọi tên theo phương thức để Admin biết cần đối chiếu chuyển khoản hay thu khi giao.
+export function PaymentBadge({ paymentStatus, paymentMethod }) {
+  if (paymentStatus === "paid") {
+    return (
+      <Badge color="green" variant="light">
+        Đã thanh toán
+      </Badge>
+    );
+  }
+  if (paymentMethod === "QR") {
+    return (
+      <Badge color="yellow" variant="light">
+        Chờ chuyển khoản
+      </Badge>
+    );
+  }
   return (
-    <Badge color={paid ? "green" : "gray"} variant="light">
-      {paid ? "Đã thanh toán" : "Chưa thanh toán"}
+    <Badge color="gray" variant="light">
+      Thu khi giao hàng
     </Badge>
   );
 }

@@ -19,6 +19,11 @@ export const STATUS_OPTIONS = [
 ];
 export const STATUS_COLORS = { pending: "yellow", shipping: "blue", completed: "green", cancelled: "red" };
 export const ORDER_FILTERS = [{ value: "", label: "Tất cả" }, ...STATUS_OPTIONS];
+export const PAYMENT_FILTERS = [
+  { value: "", label: "Tất cả" },
+  { value: "unpaid", label: "Chưa thanh toán" },
+  { value: "paid", label: "Đã thanh toán" },
+];
 export const SPEC_FIELDS = [
   ["screen", "Màn hình"],
   ["chip", "Vi xử lý"],

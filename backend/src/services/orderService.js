@@ -2,9 +2,13 @@ const crypto = require("crypto");
 const mongoose = require("mongoose");
 const Product = require("../models/Product");
 const Order = require("../models/Order");
+const OrderEvent = require("../models/OrderEvent");
+const Payment = require("../models/Payment");
+const StockMovement = require("../models/StockMovement");
 const { httpError } = require("../utils/httpError");
 
 const STATUSES = ["pending", "shipping", "completed", "cancelled"];
+const PAYMENT_STATUSES = ["unpaid", "paid"];
 const ORDER_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const ORDER_CODE_LENGTH = 8;
 const ORDER_CODE_ATTEMPTS = 5;
@@ -119,6 +123,15 @@ async function createOrder(body, userId = null) {
       paymentMethod,
       note: typeof note === "string" ? note.trim().slice(0, 500) : "",
     });
+    await StockMovement.insertMany(
+      reserved.map(({ productId, variantId, quantity }) => ({
+        product: productId,
+        variantId,
+        change: -quantity,
+        reason: "sale",
+        order: order._id,
+      })),
+    );
     return { message: "Đặt hàng thành công.", order };
   } catch (error) {
     await Promise.all(
@@ -224,7 +237,13 @@ async function cancelMyOrder(userId, id) {
   if (order.paymentStatus === "paid") {
     throw httpError(409, "Đơn đã thanh toán. Vui lòng liên hệ hotline để được hỗ trợ hủy và hoàn tiền.");
   }
-  await updateStatus(id, "cancelled", { requireStatus: "pending" });
+  if ((await confirmedPaidAmount(id)) > 0) {
+    throw httpError(
+      409,
+      "Đơn đã có khoản thanh toán được ghi nhận. Vui lòng liên hệ hotline để được hỗ trợ hoàn tiền.",
+    );
+  }
+  await updateStatus(id, "cancelled", { requireStatus: "pending", actor: { id: userId, role: "customer" } });
   const updated = await Order.findById(id).select(MY_ORDER_FIELDS).lean();
   return { message: "Đã hủy đơn hàng.", order: toMyOrder(updated) };
 }
@@ -257,6 +276,7 @@ async function listOrders(query) {
   const limit = Math.min(100, Math.max(1, Number.parseInt(query.limit, 10) || 20));
   const filter = {};
   if (STATUSES.includes(query.status)) filter.status = query.status;
+  if (PAYMENT_STATUSES.includes(query.paymentStatus)) filter.paymentStatus = query.paymentStatus;
   if (query.q !== undefined && typeof query.q !== "string") {
     throw httpError(400, "Từ khóa tìm kiếm đơn hàng không hợp lệ.");
   }
@@ -279,20 +299,117 @@ async function listOrders(query) {
   return { orders, pagination: { page, limit, total, pages: Math.ceil(total / limit) } };
 }
 
-async function updatePaymentStatus(id, paymentStatus) {
+// Tổng tiền đã ghi nhận (thanh toán trừ hoàn lại) của một đơn.
+async function confirmedPaidAmount(orderId) {
+  const [row] = await Payment.aggregate([
+    { $match: { order: new mongoose.Types.ObjectId(String(orderId)) } },
+    { $group: { _id: null, sum: { $sum: "$amount" } } },
+  ]);
+  return row?.sum || 0;
+}
+
+async function recordOrderEvent({ order, actor, type, from, to }) {
+  await OrderEvent.create({
+    order: order._id || order,
+    actor: actor?.id || null,
+    actorRole: actor?.role || "system",
+    type,
+    from,
+    to,
+  });
+}
+
+async function updatePaymentStatus(id, paymentStatus, actor) {
   if (!["unpaid", "paid"].includes(paymentStatus)) throw httpError(400, "Trạng thái thanh toán không hợp lệ.");
-  const order = await Order.findOneAndUpdate(
+  const previous = await Order.findOneAndUpdate(
     { _id: id, status: { $ne: "cancelled" } },
     { $set: { paymentStatus } },
-    { new: true, runValidators: true },
+    { new: false, runValidators: true },
   );
-  if (order) return { order };
-  if (await Order.exists({ _id: id })) throw httpError(409, "Không thể đổi thanh toán cho đơn đã hủy.");
-  throw httpError(404, "Không tìm thấy đơn hàng.");
+  if (!previous) {
+    if (await Order.exists({ _id: id })) throw httpError(409, "Không thể đổi thanh toán cho đơn đã hủy.");
+    throw httpError(404, "Không tìm thấy đơn hàng.");
+  }
+  // Sổ thanh toán chỉ ghi thêm: đánh dấu đã trả thì ghi phần còn thiếu; đánh dấu chưa trả thì hoàn lại phần đã ghi.
+  const confirmed = await confirmedPaidAmount(id);
+  if (paymentStatus === "paid") {
+    const remaining = previous.total - confirmed;
+    if (remaining > 0) {
+      await Payment.create({
+        order: id,
+        kind: "payment",
+        amount: remaining,
+        method: previous.paymentMethod,
+        recordedBy: actor?.id || null,
+      });
+    }
+  } else if (confirmed > 0) {
+    await Payment.create({
+      order: id,
+      kind: "reversal",
+      amount: -confirmed,
+      method: previous.paymentMethod,
+      recordedBy: actor?.id || null,
+    });
+  }
+  if (previous.paymentStatus !== paymentStatus) {
+    await recordOrderEvent({
+      order: previous,
+      actor,
+      type: "payment",
+      from: previous.paymentStatus,
+      to: paymentStatus,
+    });
+  }
+  return { order: await Order.findById(id) };
+}
+
+async function recordPayment(id, body, actor) {
+  const amount = Number(body?.amount);
+  if (!Number.isInteger(amount) || amount <= 0 || amount > 1_000_000_000_000) {
+    throw httpError(400, "Số tiền ghi nhận phải là số nguyên dương.");
+  }
+  const reference = typeof body?.reference === "string" ? body.reference.trim() : "";
+  if (reference.length > 100) throw httpError(400, "Mã tham chiếu tối đa 100 ký tự.");
+  const order = await Order.findById(id);
+  if (!order) throw httpError(404, "Không tìm thấy đơn hàng.");
+  if (order.status === "cancelled") throw httpError(409, "Không thể ghi nhận thanh toán cho đơn đã hủy.");
+  const confirmed = await confirmedPaidAmount(id);
+  const remaining = order.total - confirmed;
+  if (amount > remaining) {
+    throw httpError(400, `Số tiền vượt quá số còn phải thu (${remaining.toLocaleString("vi-VN")}đ).`);
+  }
+  await Payment.create({
+    order: id,
+    kind: "payment",
+    amount,
+    method: order.paymentMethod,
+    reference,
+    recordedBy: actor?.id || null,
+  });
+  const nextStatus = confirmed + amount >= order.total ? "paid" : "unpaid";
+  if (order.paymentStatus !== nextStatus) {
+    await Order.updateOne({ _id: id }, { $set: { paymentStatus: nextStatus } });
+    await recordOrderEvent({ order, actor, type: "payment", from: order.paymentStatus, to: nextStatus });
+  }
+  return { order: await Order.findById(id), ...(await listPayments(id)) };
+}
+
+async function listPayments(id) {
+  if (!(await Order.exists({ _id: id }))) throw httpError(404, "Không tìm thấy đơn hàng.");
+  const payments = await Payment.find({ order: id }).sort({ createdAt: 1 }).lean();
+  const confirmedAmount = payments.reduce((sum, payment) => sum + payment.amount, 0);
+  return { payments, confirmedAmount };
+}
+
+async function listOrderEvents(id) {
+  if (!(await Order.exists({ _id: id }))) throw httpError(404, "Không tìm thấy đơn hàng.");
+  const events = await OrderEvent.find({ order: id }).sort({ createdAt: 1 }).lean();
+  return { events };
 }
 
 // requireStatus: chỉ đổi khi đơn đang ở đúng trạng thái này (kiểm tra cả lúc ghi để tránh tranh chấp).
-async function updateStatus(id, status, { requireStatus } = {}) {
+async function updateStatus(id, status, { requireStatus, actor } = {}) {
   if (!STATUSES.includes(status)) throw httpError(400, "Trạng thái đơn hàng không hợp lệ.");
   const order = await Order.findById(id);
   if (!order) throw httpError(404, "Không tìm thấy đơn hàng.");
@@ -304,6 +421,9 @@ async function updateStatus(id, status, { requireStatus } = {}) {
     throw httpError(409, "Đơn đã hoàn thành không thể đổi trạng thái hoặc hoàn kho.");
   }
   if (order.status === status) return { order };
+  if (status === "cancelled" && (await confirmedPaidAmount(order._id)) > 0) {
+    throw httpError(409, "Đơn đã có khoản thanh toán được ghi nhận. Hãy hoàn tiền trước khi hủy đơn.");
+  }
 
   const previousStatus = order.status;
   if (status === "cancelled") {
@@ -318,7 +438,7 @@ async function updateStatus(id, status, { requireStatus } = {}) {
 
   const claimed = await Order.findOneAndUpdate(
     { _id: order._id, status: previousStatus },
-    { $set: { status } },
+    { $set: status === "completed" ? { status, completedAt: new Date() } : { status } },
     { new: false },
   );
   if (!claimed) {
@@ -340,6 +460,15 @@ async function updateStatus(id, status, { requireStatus } = {}) {
         }
         restoredItems.push(item);
       }
+      await StockMovement.insertMany(
+        restoredItems.map((item) => ({
+          product: item.product,
+          variantId: item.variantId,
+          change: item.quantity,
+          reason: "cancel",
+          order: order._id,
+        })),
+      );
     } catch (error) {
       await Promise.all(
         restoredItems.map((item) =>
@@ -353,10 +482,14 @@ async function updateStatus(id, status, { requireStatus } = {}) {
       throw error;
     }
   }
+  await recordOrderEvent({ order, actor, type: "status", from: previousStatus, to: status });
   return { order: await Order.findById(order._id) };
 }
 
 module.exports = {
+  listOrderEvents,
+  listPayments,
+  recordPayment,
   generateOrderCode,
   createOrder,
   lookupOrder,

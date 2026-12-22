@@ -9,7 +9,12 @@ const sharedOptions = {
 const apiRateLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, ...sharedOptions });
 const registerRateLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, ...sharedOptions });
 const loginRateLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, ...sharedOptions });
-const orderRateLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, ...sharedOptions });
+// ORDER_RATE_LIMIT chỉ dùng để bộ test tạo nhiều đơn; mặc định 10 đơn mỗi giờ cho mỗi IP.
+const orderRateLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: Number(process.env.ORDER_RATE_LIMIT) || 10,
+  ...sharedOptions,
+});
 const orderLookupRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,

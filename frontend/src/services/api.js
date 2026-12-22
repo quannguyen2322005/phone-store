@@ -84,6 +84,12 @@ export const api = {
   getOverview() {
     return request("/admin/overview");
   },
+  setStaffRole(email, role) {
+    return request("/admin/users/role", { method: "PATCH", body: JSON.stringify({ email, role }) });
+  },
+  getRevenueReport(range) {
+    return request(`/admin/revenue${queryString({ range })}`);
+  },
   getOrders(params) {
     return request(`/orders${queryString(params)}`);
   },
@@ -92,6 +98,15 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ status }),
     });
+  },
+  getOrderPayments(id) {
+    return request(`/orders/${encodeURIComponent(id)}/payments`);
+  },
+  recordOrderPayment(id, body) {
+    return request(`/orders/${encodeURIComponent(id)}/payments`, { method: "POST", body: JSON.stringify(body) });
+  },
+  getOrderEvents(id) {
+    return request(`/orders/${encodeURIComponent(id)}/events`);
   },
   updateOrderPaymentStatus(id, paymentStatus) {
     return request(`/orders/${encodeURIComponent(id)}/payment-status`, {

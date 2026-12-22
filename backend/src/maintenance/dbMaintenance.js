@@ -3,9 +3,34 @@ const User = require("../models/User");
 const Product = require("../models/Product");
 const Order = require("../models/Order");
 const ImageAsset = require("../models/ImageAsset");
+const Payment = require("../models/Payment");
+const AuditLog = require("../models/AuditLog");
+const OrderEvent = require("../models/OrderEvent");
+const StockMovement = require("../models/StockMovement");
+const Brand = require("../models/Brand");
+const Category = require("../models/Category");
+const Address = require("../models/Address");
+const Review = require("../models/Review");
 const { generateOrderCode } = require("../services/orderService");
 
-const MODELS = [User, Product, Order, ImageAsset];
+const MODELS = [
+  User,
+  Product,
+  Order,
+  ImageAsset,
+  Payment,
+  AuditLog,
+  OrderEvent,
+  StockMovement,
+  Brand,
+  Category,
+  Address,
+  Review,
+];
+const LEGACY_COMPLETED = {
+  status: "completed",
+  $or: [{ completedAt: { $exists: false } }, { completedAt: null }],
+};
 const NAME_COLLATION = { locale: "vi", strength: 2 };
 const MISSING_CODE = { $or: [{ code: { $exists: false } }, { code: null }, { code: "" }] };
 
@@ -58,9 +83,21 @@ async function backfillOrderCode(orderId) {
  * - Cấp mã đơn cho đơn cũ chưa có mã (tra cứu bằng mã cũ vẫn hoạt động).
  * - Đồng bộ index: tạo index còn thiếu, bỏ index không còn khai báo trong schema.
  */
+// Đơn đã trả trước khi có sổ thanh toán: chưa có dòng Payment nào.
+async function findPaidWithoutLedger() {
+  return Order.aggregate([
+    { $match: { paymentStatus: "paid" } },
+    { $lookup: { from: Payment.collection.name, localField: "_id", foreignField: "order", as: "ledger" } },
+    { $match: { ledger: { $size: 0 } } },
+    { $project: { total: 1, paymentMethod: 1 } },
+  ]);
+}
+
 async function runMaintenance({ apply = false, adminEmail } = {}) {
   const stale = await findStaleAdmins(adminEmail);
   const ordersWithoutCode = await Order.find(MISSING_CODE).select("_id").lean();
+  const legacyCompletedCount = await Order.countDocuments(LEGACY_COMPLETED);
+  const paidWithoutLedger = await findPaidWithoutLedger();
   const invalidProducts = await findInvalidProducts();
   const duplicateNames = await findDuplicateNames();
   const indexChanges = {};
@@ -83,6 +120,8 @@ async function runMaintenance({ apply = false, adminEmail } = {}) {
     })),
     staleAdminsSkipped: stale.skipped,
     ordersWithoutCode: ordersWithoutCode.length,
+    legacyCompletedOrders: legacyCompletedCount,
+    paidOrdersWithoutLedger: paidWithoutLedger.length,
     invalidProducts,
     duplicateNames,
     indexChanges,
@@ -99,8 +138,29 @@ async function runMaintenance({ apply = false, adminEmail } = {}) {
     : 0;
   let codesAssigned = 0;
   for (const order of ordersWithoutCode) if (await backfillOrderCode(order._id)) codesAssigned += 1;
+  // Đơn hoàn thành cũ: mốc hoàn thành lấy từ updatedAt (gần đúng nhất có sẵn).
+  const completedAtBackfilled = (await Order.updateMany(LEGACY_COMPLETED, [{ $set: { completedAt: "$updatedAt" } }]))
+    .modifiedCount;
+  // Đơn đã trả cũ: ghi một dòng sổ thanh toán bằng toàn bộ tiền đơn để sổ khớp với trạng thái.
+  if (paidWithoutLedger.length) {
+    await Payment.insertMany(
+      paidWithoutLedger.map((order) => ({
+        order: order._id,
+        kind: "payment",
+        amount: order.total,
+        method: order.paymentMethod,
+        reference: "Dữ liệu trước khi có sổ thanh toán",
+      })),
+    );
+  }
   for (const model of MODELS) await model.syncIndexes();
-  report.applied = { demoted, codesAssigned, indexesSynced: true };
+  report.applied = {
+    demoted,
+    codesAssigned,
+    completedAtBackfilled,
+    paymentsBackfilled: paidWithoutLedger.length,
+    indexesSynced: true,
+  };
   return report;
 }
 

@@ -4,6 +4,8 @@ import { theme } from "../data.js";
 import { OrderDrawer, ConfirmModal } from "../components/OrderDetails.jsx";
 import ProductModal from "../components/ProductModal.jsx";
 import { AdminOverview, AdminManagement } from "../components/AdminSections.jsx";
+import { RevenueReport } from "../components/RevenueReport.jsx";
+import { StaffManager } from "../components/StaffManager.jsx";
 import { useAdminDashboard } from "../hooks/useAdminDashboard.js";
 import "@mantine/core/styles.css";
 import { Notifications } from "@mantine/notifications";
@@ -22,6 +24,7 @@ function AdminApp() {
   const dashboard = useAdminDashboard();
   const {
     token,
+    isAdmin,
     overview,
     overviewLoading,
     modalProduct,
@@ -34,6 +37,7 @@ function AdminApp() {
     handleLogout,
     saveProduct,
     applyPaymentStatus,
+    applyRecordedPayment,
     changeOrderStatus,
     openLowStockProduct,
   } = dashboard;
@@ -70,7 +74,13 @@ function AdminApp() {
                 Đăng xuất
               </Button>
             </Group>
-            <AdminOverview overview={overview} loading={overviewLoading} onOpenProduct={openLowStockProduct} />
+            {isAdmin && (
+              <>
+                <AdminOverview overview={overview} loading={overviewLoading} onOpenProduct={openLowStockProduct} />
+                <RevenueReport />
+                <StaffManager />
+              </>
+            )}
             <AdminManagement {...dashboard} />
           </Stack>
         )}
@@ -88,6 +98,7 @@ function AdminApp() {
         onClose={() => setSelectedOrder(null)}
         onStatus={changeOrderStatus}
         onPaymentStatus={applyPaymentStatus}
+        onRecordPayment={applyRecordedPayment}
       />
       <ConfirmModal confirm={confirm} onClose={() => setConfirm(null)} />
     </Box>

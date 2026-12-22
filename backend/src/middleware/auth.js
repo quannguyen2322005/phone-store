@@ -39,4 +39,11 @@ function requireAdmin(req, res, next) {
   return next();
 }
 
-module.exports = { requireAuth, optionalAuth, requireAdmin };
+// Nhân viên và Admin được xử lý đơn hàng; các việc khác (sản phẩm, doanh thu, tài khoản) chỉ Admin.
+function requireStaff(req, res, next) {
+  if (!["admin", "staff"].includes(req.user?.role))
+    return res.status(403).json({ message: "Bạn không có quyền xử lý đơn hàng." });
+  return next();
+}
+
+module.exports = { requireAuth, optionalAuth, requireAdmin, requireStaff };
