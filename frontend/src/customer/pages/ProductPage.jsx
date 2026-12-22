@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import ProductReviews from "../components/ProductReviews.jsx";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../../services/api.js";
 import { money } from "../../utils/format.js";
@@ -330,6 +331,7 @@ export default function ProductPage({ addToCart, onOpenCart }) {
                 <p>{product.description}</p>
               </section>
             )}
+            <ProductReviews productId={product._id} />
             {(loadingRelated || relatedProducts.length > 0) && (
               <section className="related-products">
                 <h2>Sản phẩm cùng thương hiệu</h2>

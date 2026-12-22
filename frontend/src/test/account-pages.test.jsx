@@ -16,6 +16,7 @@ vi.mock("../services/api.js", () => ({
     getMyOrders: vi.fn(),
     cancelMyOrder: vi.fn(),
     getProduct: vi.fn(),
+    getAddresses: vi.fn(async () => ({ addresses: [] })),
   },
 }));
 

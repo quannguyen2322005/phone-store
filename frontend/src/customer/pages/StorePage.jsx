@@ -8,12 +8,14 @@ import ServiceRow from "../components/ServiceRow.jsx";
 import { FilterControls } from "../components/StoreFilters.jsx";
 import { useCartCount } from "../../hooks/useCartCount.js";
 import { useStoreCatalog } from "../../hooks/useStoreCatalog.js";
+import { useBrands } from "../../hooks/useBrands.js";
 import { useReducedMotion } from "../../hooks/useReducedMotion.js";
 import { api } from "../../services/api.js";
 import { getMotionVariants, MOTION_EASING, MOTION_DURATION } from "../../lib/motion.js";
 import { BRANDS } from "../../utils/store.js";
 
 export default function StorePage({ addProductById, setToast, onOpenCart }) {
+  const brands = useBrands();
   const {
     filters,
     setPriceDraft,
@@ -75,7 +77,7 @@ export default function StorePage({ addProductById, setToast, onOpenCart }) {
         <section id="products">
           <div className="catalog-layout">
             <aside className="filter-panel desktop-filter-panel" aria-label="Bộ lọc sản phẩm">
-              <FilterControls {...filterProps} />
+              <FilterControls {...filterProps} brands={brands} />
             </aside>
             <div>
               <div className="catalog-mobile-filter">
@@ -267,7 +269,7 @@ export default function StorePage({ addProductById, setToast, onOpenCart }) {
               >
                 ×
               </button>
-              <FilterControls {...filterProps} />
+              <FilterControls {...filterProps} brands={brands} />
               <button className="button filter-results-button" type="button" onClick={() => setFilterDrawerOpen(false)}>
                 Xem {pagination.total || 0} sản phẩm
               </button>

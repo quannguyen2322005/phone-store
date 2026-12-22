@@ -14,7 +14,8 @@ import {
 } from "@mantine/core";
 import { money } from "../../utils/format.js";
 import { AdminPager, AdminStatCard, AdminTabState, OrdersTable, ProductsTable } from "./AdminWidgets.jsx";
-import { BRAND_OPTIONS, ORDER_FILTERS, PAYMENT_FILTERS } from "../data.js";
+import { ORDER_FILTERS, PAYMENT_FILTERS } from "../data.js";
+import { useBrandOptions } from "../hooks/useBrandOptions.js";
 
 export function AdminOverview({ overview, loading, onOpenProduct }) {
   return (
@@ -68,8 +69,6 @@ export function AdminOverview({ overview, loading, onOpenProduct }) {
 export function AdminManagement({
   isAdmin,
   tab,
-  setTab,
-  setError,
   productTotal,
   productSearch,
   setProductSearch,
@@ -98,19 +97,11 @@ export function AdminManagement({
   orderPage,
   orderPages,
 }) {
+  const brandOptions = useBrandOptions();
   return (
     <Paper withBorder p="md" radius="md">
-      <Tabs
-        value={tab}
-        onChange={(value) => {
-          setError("");
-          setTab(value);
-        }}
-      >
-        <Tabs.List mb="md">
-          {isAdmin && <Tabs.Tab value="products">Sản phẩm</Tabs.Tab>}
-          <Tabs.Tab value="orders">Đơn hàng</Tabs.Tab>
-        </Tabs.List>
+      {/* Mỗi mục trên menu hiện một danh sách; mục được chọn đi theo tab trong hook. */}
+      <Tabs value={tab}>
         {isAdmin && (
           <Tabs.Panel value="products">
             <Group justify="space-between" align="flex-end" mb="sm" wrap="wrap">
@@ -135,7 +126,7 @@ export function AdminManagement({
                   label="Thương hiệu"
                   placeholder="Tất cả thương hiệu"
                   clearable
-                  data={BRAND_OPTIONS}
+                  data={brandOptions}
                   value={productBrand}
                   onChange={(value) => {
                     setProductBrand(value);

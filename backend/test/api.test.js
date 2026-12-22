@@ -863,7 +863,7 @@ test("thương hiệu, danh mục, sổ địa chỉ và đánh giá sản phẩ
   const reviews = await send(`/api/products/${product._id}/reviews`);
   assert.equal(reviews.response.status, 200);
   assert.deepEqual(reviews.data.summary, { average: 5, count: 1 });
-  assert.equal(reviews.data.reviews[0].author, "Khách kiểm thử" === "" ? "" : reviews.data.reviews[0].author);
+  assert.equal(reviews.data.reviews[0].author, "K*** k*** t***");
 });
 
 test("không cho xóa phiên bản đã nằm trong đơn hàng, vì đơn cần _id để hoàn kho", async () => {
@@ -882,4 +882,112 @@ test("không cho xóa phiên bản đã nằm trong đơn hàng, vì đơn cần
   assert.equal(replaced.response.status, 409);
   const after = await send(`/api/products/${product._id}`);
   assert.ok(after.data.product.variants.some((variant) => String(variant._id) === String(original._id)));
+});
+
+test("khách thấy số tiền đã thu của đơn thanh toán một phần", async () => {
+  const created = await createOrder(1, customerToken);
+  assert.equal(created.response.status, 201);
+  const paid = await send(`/api/orders/${created.data.order._id}/payments`, {
+    method: "POST",
+    token: adminToken,
+    body: { amount: 1000000 },
+  });
+  assert.equal(paid.response.status, 201);
+  const mine = await send("/api/orders/mine?limit=20", { token: customerToken });
+  const order = mine.data.orders.find((item) => item.id === String(created.data.order._id));
+  assert.equal(order.paidAmount, 1000000);
+  assert.equal(order.paymentStatus, "unpaid");
+});
+
+test("chatbot trả lời câu hỏi thường gặp, tìm sản phẩm và từ chối tin nhắn rỗng", async () => {
+  const greeting = await send("/api/chat", { method: "POST", body: { message: "Xin chào shop" } });
+  assert.equal(greeting.response.status, 200);
+  assert.match(greeting.data.reply, /QN-Mobiles/);
+
+  const shipping = await send("/api/chat", { method: "POST", body: { message: "phí ship bao nhiêu vậy" } });
+  assert.match(shipping.data.reply, /giao tận nơi/);
+
+  // Không dấu vẫn nhận diện được ý định thanh toán.
+  const payment = await send("/api/chat", { method: "POST", body: { message: "thanh toan chuyen khoan qr the nao" } });
+  assert.match(payment.data.reply, /QR/);
+
+  const cancel = await send("/api/chat", { method: "POST", body: { message: "tôi muốn hủy đơn" } });
+  assert.match(cancel.data.reply, /Đơn hàng của tôi/);
+  assert.deepEqual(cancel.data.links, [{ label: "Đơn hàng của tôi", to: "/orders" }]);
+
+  const search = await send("/api/chat", { method: "POST", body: { message: "tìm điện thoại kiểm thử" } });
+  assert.equal(search.response.status, 200);
+  assert.ok(search.data.products.some((item) => item.id === String(product._id)));
+  assert.equal(typeof search.data.products[0].price, "number");
+
+  // Hỏi đúng hãng và ngân sách nhưng không có máy nào khớp: trả lời rõ ràng, không rơi vào câu "chưa hiểu".
+  const noMatch = await send("/api/chat", { method: "POST", body: { message: "apple dưới 1 triệu" } });
+  assert.deepEqual(noMatch.data.products, []);
+  assert.match(noMatch.data.reply, /chưa có điện thoại phù hợp/);
+
+  const fallback = await send("/api/chat", { method: "POST", body: { message: "zzqx blorp" } });
+  assert.match(fallback.data.reply, /chưa hiểu/);
+
+  const empty = await send("/api/chat", { method: "POST", body: { message: "   " } });
+  assert.equal(empty.response.status, 400);
+  const tooLong = await send("/api/chat", { method: "POST", body: { message: "a".repeat(501) } });
+  assert.equal(tooLong.response.status, 400);
+});
+
+test("Admin xem và xóa đánh giá, khách không truy cập được và thao tác xóa được ghi nhật ký", async () => {
+  const Review = require("../src/models/Review");
+  const AuditLog = require("../src/models/AuditLog");
+  // Đánh giá tạo trực tiếp bằng một tài khoản khách khác để không vướng giới hạn một đánh giá mỗi người.
+  const reviewer = await User.create({
+    name: "Lê Thị Kiểm",
+    email: `reviewer-${testId}@example.test`,
+    password: `Reviewer-${testId}-Aa1!`,
+    role: "customer",
+  });
+  const review = await Review.create({
+    product: product._id,
+    user: reviewer._id,
+    order: createdOrderId,
+    rating: 2,
+    comment: "Đánh giá để kiểm thử xóa",
+  });
+
+  const denied = await send("/api/admin/reviews", { token: customerToken });
+  assert.equal(denied.response.status, 403);
+
+  const list = await send(`/api/admin/reviews?productId=${product._id}`, { token: adminToken });
+  assert.equal(list.response.status, 200);
+  const listed = list.data.reviews.find((item) => item.id === String(review._id));
+  assert.ok(listed, "đánh giá mới phải nằm trong danh sách của Admin");
+  // Admin thấy tên đầy đủ, không bị che như ở trang công khai.
+  assert.equal(listed.author, "Lê Thị Kiểm");
+  assert.equal(listed.product.name, "Điện thoại kiểm thử");
+
+  const removed = await send(`/api/admin/reviews/${review._id}`, { method: "DELETE", token: adminToken });
+  assert.equal(removed.response.status, 200);
+  assert.equal(await Review.exists({ _id: review._id }), null);
+  const again = await send(`/api/admin/reviews/${review._id}`, { method: "DELETE", token: adminToken });
+  assert.equal(again.response.status, 404);
+
+  const audit = await AuditLog.findOne({ action: "review.delete", targetId: String(review._id) }).lean();
+  assert.ok(audit, "thao tác xóa đánh giá phải được ghi nhật ký");
+});
+
+test("Admin xem danh sách tài khoản nhân viên, khách không xem được", async () => {
+  const staffUser = await User.create({
+    name: "Phạm Nhân Viên",
+    email: `staff-list-${testId}@example.test`,
+    password: `Staff-${testId}-Aa1!`,
+    role: "staff",
+  });
+  const denied = await send("/api/admin/staff", { token: customerToken });
+  assert.equal(denied.response.status, 403);
+  const list = await send("/api/admin/staff", { token: adminToken });
+  assert.equal(list.response.status, 200);
+  const found = list.data.staff.find((item) => item.id === String(staffUser._id));
+  assert.ok(found, "tài khoản nhân viên phải có trong danh sách");
+  assert.equal(found.email, staffUser.email);
+  // Danh sách chỉ gồm nhân viên, không gồm khách hàng hay Admin.
+  assert.ok(list.data.staff.every((item) => item.email !== customerEmail && item.email !== adminEmail));
+  assert.equal(list.data.staff.some((item) => item.password), false);
 });

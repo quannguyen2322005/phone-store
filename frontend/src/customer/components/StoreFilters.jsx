@@ -1,6 +1,7 @@
 import { BRANDS } from "../../utils/store.js";
 
 export function FilterControls({
+  brands = BRANDS,
   filters,
   priceDraft,
   priceError,
@@ -20,7 +21,7 @@ export function FilterControls({
       </div>
       <FilterGroup
         title="Thương hiệu"
-        options={BRANDS}
+        options={brands}
         selected={filters.brand}
         onChange={(value, checked) => onToggle("brand", value, checked)}
       />

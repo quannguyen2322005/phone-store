@@ -86,3 +86,23 @@
 .payment-qr > div { flex: 1 1 220px; }
 .payment-qr p:first-child { margin-top: 0; }
 .page-loading { min-height: 100vh; background: #fff; }
+.address-book { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
+.address-book-heading h2 { margin: 0 0 4px; }
+.address-book-heading p { margin: 0 0 16px; color: var(--muted, #666); font-size: 14px; }
+.address-book-empty { color: var(--muted, #666); font-size: 14px; }
+.address-book-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.address-book-item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.address-book-info { display: grid; gap: 4px; font-size: 14px; }
+.address-book-default { color: var(--price); font-weight: 600; }
+.address-book-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.address-book-form { display: grid; gap: 10px; width: 100%; font-size: 14px; }
+.address-book-form label { display: grid; gap: 4px; }
+.address-book-form input { min-height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; }
+/* Điện thoại: thanh hãng cuộn ngang, mờ dần ở mép phải để báo còn nội dung và chừa chỗ cho hãng cuối. */
+@media (max-width: 700px) {
+  :is(.store-page, .product-page, .about-page, .account-page) .header-sub .brand-nav {
+    padding-right: 32px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+}

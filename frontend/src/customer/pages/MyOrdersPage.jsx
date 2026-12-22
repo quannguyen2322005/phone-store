@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import SiteHeader from "../components/SiteHeader.jsx";
 import Footer from "../components/Footer.jsx";
 import ProductImage from "../components/ProductImage.jsx";
+import AddressBook from "../components/AddressBook.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useCartCount } from "../../hooks/useCartCount.js";
 import { api } from "../../services/api.js";
@@ -67,7 +68,12 @@ function OrderCard({ order, onCancelled }) {
       <footer className="my-order-foot">
         <span>
           {DELIVERY_LABELS[order.deliveryMethod]} · {PAYMENT_LABELS[order.paymentMethod]}
-          {order.status !== "cancelled" && (order.paymentStatus === "paid" ? " · Đã thanh toán" : " · Chưa thanh toán")}
+          {order.status !== "cancelled" &&
+            (order.paymentStatus === "paid"
+              ? " · Đã thanh toán"
+              : order.paidAmount > 0
+                ? ` · Đã thu ${money(order.paidAmount)} / còn ${money(order.total - order.paidAmount)}`
+                : " · Chưa thanh toán")}
         </span>
         <span className="my-order-total">
           {itemCount} sản phẩm · <strong>{money(order.total)}</strong>
@@ -200,6 +206,8 @@ export default function MyOrdersPage({ onOpenCart, setToast }) {
             số điện thoại.
           </p>
         )}
+
+        <AddressBook />
       </main>
       <Footer />
     </div>

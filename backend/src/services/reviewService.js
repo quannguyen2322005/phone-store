@@ -2,7 +2,15 @@ const mongoose = require("mongoose");
 const Review = require("../models/Review");
 const Order = require("../models/Order");
 const Product = require("../models/Product");
+const { logAudit } = require("./auditService");
 const { httpError } = require("../utils/httpError");
+
+// Che tên người đánh giá: mỗi từ chỉ giữ chữ cái đầu, ví dụ "Nguyễn Tiến Quân" -> "N*** T*** Q***".
+function maskAuthorName(name) {
+  const words = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "Khách hàng";
+  return words.map((word) => `${[...word][0]}***`).join(" ");
+}
 
 async function listReviews(productId, query) {
   if (!(await Product.exists({ _id: productId }))) throw httpError(404, "Không tìm thấy sản phẩm.");
@@ -27,7 +35,7 @@ async function listReviews(productId, query) {
       id: String(review._id),
       rating: review.rating,
       comment: review.comment,
-      author: review.user?.name || "Khách hàng",
+      author: maskAuthorName(review.user?.name),
       createdAt: review.createdAt,
     })),
     summary: {
@@ -63,4 +71,48 @@ async function createReview(userId, productId, body) {
   }
 }
 
-module.exports = { listReviews, createReview };
+// Admin xem toàn bộ đánh giá (có tên đầy đủ), lọc theo sản phẩm nếu có.
+async function listAllReviews(query) {
+  const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
+  const limit = Math.min(50, Math.max(1, Number.parseInt(query.limit, 10) || 20));
+  const filter = mongoose.isValidObjectId(query.productId) ? { product: query.productId } : {};
+  const [reviews, total] = await Promise.all([
+    Review.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .populate("user", "name")
+      .populate("product", "name")
+      .lean(),
+    Review.countDocuments(filter),
+  ]);
+  return {
+    reviews: reviews.map((review) => ({
+      id: String(review._id),
+      rating: review.rating,
+      comment: review.comment,
+      createdAt: review.createdAt,
+      author: review.user?.name || "Tài khoản đã xóa",
+      product: {
+        id: review.product ? String(review.product._id) : "",
+        name: review.product?.name || "Sản phẩm đã xóa",
+      },
+    })),
+    pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+  };
+}
+
+async function deleteReview(id, actor) {
+  const review = await Review.findByIdAndDelete(id);
+  if (!review) throw httpError(404, "Không tìm thấy đánh giá.");
+  await logAudit({
+    actor,
+    action: "review.delete",
+    targetType: "review",
+    targetId: review._id,
+    details: { product: String(review.product), rating: review.rating },
+  });
+  return { message: "Đã xóa đánh giá." };
+}
+
+module.exports = { listReviews, createReview, listAllReviews, deleteReview };

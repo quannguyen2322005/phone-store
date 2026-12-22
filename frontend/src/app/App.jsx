@@ -22,6 +22,8 @@ const AboutPage = lazy(() => import("../customer/pages/AboutPage.jsx"));
 const NotFoundPage = lazy(() => import("../customer/pages/NotFoundPage.jsx"));
 const MyOrdersPage = lazy(() => import("../customer/pages/MyOrdersPage.jsx"));
 const FavoritesPage = lazy(() => import("../customer/pages/FavoritesPage.jsx"));
+// Khung chat chỉ tải khi khách mở trang mua hàng, không nằm trong gói chính.
+const ChatWidget = lazy(() => import("../customer/components/ChatWidget.jsx"));
 
 function CustomerRoute({ children }) {
   const shouldReduceMotion = useReducedMotion();
@@ -162,7 +164,7 @@ function App() {
             }
           />
           <Route
-            path="/admin"
+            path="/admin/*"
             element={
               <ProtectedRoute admin>
                 <Suspense
@@ -227,6 +229,11 @@ function App() {
           setCart={setCart}
           setToast={setToast}
         />
+      )}
+      {!location.pathname.startsWith("/admin") && (
+        <Suspense fallback={null}>
+          <ChatWidget />
+        </Suspense>
       )}
       {toast && (
         <div className={`toast is-visible${toast.error ? " error" : ""}`} role="status" aria-live="polite">

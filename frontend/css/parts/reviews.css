@@ -1,0 +1,12 @@
+/* Đánh giá sản phẩm và sổ địa chỉ khi đặt hàng. */
+.product-reviews { margin-top: 2.5rem; max-width: 720px; }
+.product-reviews h2 { font-size: 1.4rem; margin-bottom: 0.5rem; }
+.review-summary { color: var(--muted, #667085); margin-bottom: 1rem; }
+.review-item { border-top: 1px solid #e4e7ec; padding: 0.85rem 0; }
+.review-item p { margin: 0.35rem 0 0; }
+.review-stars { color: #f79009; letter-spacing: 0.05em; }
+.review-form { display: grid; gap: 0.5rem; margin-top: 1.5rem; }
+.review-form h3 { margin: 0.5rem 0 0; font-size: 1.1rem; }
+.review-form textarea { min-height: 96px; }
+.review-hint { color: var(--muted, #667085); font-size: 0.9rem; margin: 0; }
+.saved-address { display: grid; gap: 0.4rem; margin-bottom: 0.75rem; }

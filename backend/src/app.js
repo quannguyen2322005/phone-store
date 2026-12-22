@@ -13,6 +13,7 @@ const adminRoutes = require("./routes/admin");
 const imageRoutes = require("./routes/images");
 const { brandRouter, categoryRouter } = require("./routes/catalog");
 const addressRoutes = require("./routes/addresses");
+const chatRoutes = require("./routes/chat");
 
 const app = express();
 if (env.isProduction) {
@@ -45,6 +46,7 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/brands", brandRouter);
 app.use("/api/categories", categoryRouter);
 app.use("/api/me/addresses", addressRoutes);
+app.use("/api/chat", chatRoutes);
 
 if (env.serveFrontend) {
   const frontendBuild = path.join(__dirname, "../../frontend/dist");

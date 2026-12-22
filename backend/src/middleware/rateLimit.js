@@ -15,6 +15,7 @@ const orderRateLimit = rateLimit({
   limit: Number(process.env.ORDER_RATE_LIMIT) || 10,
   ...sharedOptions,
 });
+const chatRateLimit = rateLimit({ windowMs: 10 * 60 * 1000, limit: 60, ...sharedOptions });
 const orderLookupRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
@@ -22,4 +23,4 @@ const orderLookupRateLimit = rateLimit({
   message: { message: "Bạn đã tra cứu quá nhiều lần. Vui lòng thử lại sau." },
 });
 
-module.exports = { apiRateLimit, registerRateLimit, loginRateLimit, orderRateLimit, orderLookupRateLimit };
+module.exports = { apiRateLimit, registerRateLimit, loginRateLimit, orderRateLimit, orderLookupRateLimit, chatRateLimit };

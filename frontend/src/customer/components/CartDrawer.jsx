@@ -7,6 +7,7 @@ import { money } from "../../utils/format.js";
 import { useReducedMotion } from "../../hooks/useReducedMotion.js";
 import { getMotionVariants, MOTION_DURATION, MOTION_EASING } from "../../lib/motion.js";
 import ProductImage from "./ProductImage.jsx";
+import SavedAddressPicker from "./SavedAddressPicker.jsx";
 import { CloseIcon } from "./icons.jsx";
 
 export default function CartDrawer({
@@ -38,6 +39,21 @@ export default function CartDrawer({
         visible: { x: 0, transition: { duration: MOTION_DURATION.normal, ease: MOTION_EASING } },
       };
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  // Điền tên, số điện thoại, địa chỉ từ một địa chỉ đã lưu (các ô này không kiểm soát bằng state).
+  function fillFromAddress(address) {
+    const values = { name: address.recipient, phone: address.phone, address: address.address };
+    for (const [key, value] of Object.entries(values)) {
+      if (fieldRefs.current[key]) fieldRefs.current[key].value = value;
+    }
+    setFieldErrors((current) => ({ ...current, name: "", phone: "", address: "" }));
+  }
+  function currentAddressValues() {
+    return {
+      recipient: fieldRefs.current.name?.value.trim() || "",
+      phone: fieldRefs.current.phone?.value.trim() || "",
+      address: fieldRefs.current.address?.value.trim() || "",
+    };
+  }
 
   async function checkout(event) {
     event.preventDefault();
@@ -362,6 +378,9 @@ export default function CartDrawer({
               Nhận tại cửa hàng
             </label>
           </div>
+          {deliveryMethod === "delivery" && user && (
+            <SavedAddressPicker onPick={fillFromAddress} getCurrent={currentAddressValues} />
+          )}
           {deliveryMethod === "delivery" && (
             <div className="form-field">
               <label htmlFor="customer-address">Địa chỉ giao hàng *</label>

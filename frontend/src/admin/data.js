@@ -67,6 +67,7 @@ export function toForm(product) {
     return {
       name: "",
       brand: "APPLE",
+      category: "Smartphone",
       description: "",
       featured: false,
       images: [],
@@ -77,6 +78,7 @@ export function toForm(product) {
   return {
     name: product.name,
     brand: product.brand,
+    category: product.category || "Smartphone",
     description: product.description || "",
     featured: Boolean(product.featured),
     images: product.images || [],

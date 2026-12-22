@@ -84,6 +84,42 @@ export const api = {
   getOverview() {
     return request("/admin/overview");
   },
+  getBrands() {
+    return request("/brands");
+  },
+  getAddresses() {
+    return request("/me/addresses");
+  },
+  createAddress(body) {
+    return request("/me/addresses", { method: "POST", body: JSON.stringify(body) });
+  },
+  updateAddress(id, body) {
+    return request(`/me/addresses/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(body) });
+  },
+  deleteAddress(id) {
+    return request(`/me/addresses/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
+  getCategories() {
+    return request("/categories");
+  },
+  getAdminReviews(params) {
+    return request(`/admin/reviews${queryString(params)}`);
+  },
+  deleteAdminReview(id) {
+    return request(`/admin/reviews/${encodeURIComponent(id)}`, { method: "DELETE" });
+  },
+  sendChatMessage(message) {
+    return request("/chat", { method: "POST", body: JSON.stringify({ message }) });
+  },
+  getProductReviews(id, params) {
+    return request(`/products/${encodeURIComponent(id)}/reviews${queryString(params)}`);
+  },
+  createProductReview(id, body) {
+    return request(`/products/${encodeURIComponent(id)}/reviews`, { method: "POST", body: JSON.stringify(body) });
+  },
+  getStaff() {
+    return request("/admin/staff");
+  },
   setStaffRole(email, role) {
     return request("/admin/users/role", { method: "PATCH", body: JSON.stringify({ email, role }) });
   },

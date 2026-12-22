@@ -149,6 +149,13 @@ async function setStaffRole(email, role, actor) {
   return { user: { id: String(user._id), name: user.name, email: user.email, role: user.role } };
 }
 
+async function listStaff() {
+  const staff = await User.find({ role: "staff" }).select("name email createdAt").sort({ createdAt: 1 }).lean();
+  return {
+    staff: staff.map((user) => ({ id: String(user._id), name: user.name, email: user.email, createdAt: user.createdAt })),
+  };
+}
+
 async function listStockMovements(query) {
   const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
   const limit = Math.min(100, Math.max(1, Number.parseInt(query.limit, 10) || 30));
@@ -169,4 +176,4 @@ async function listStockMovements(query) {
   return { movements, pagination: { page, limit, total, pages: Math.ceil(total / limit) } };
 }
 
-module.exports = { getOverview, getRevenueReport, setStaffRole, listStockMovements };
+module.exports = { getOverview, getRevenueReport, setStaffRole, listStockMovements, listStaff };

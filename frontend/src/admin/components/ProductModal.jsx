@@ -17,11 +17,15 @@ import {
   Textarea,
 } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
-import { BRAND_OPTIONS, SPEC_FIELDS, newVariant, toForm } from "../data.js";
+import { SPEC_FIELDS, newVariant, toForm } from "../data.js";
+import { useBrandOptions } from "../hooks/useBrandOptions.js";
+import { useCategoryOptions } from "../hooks/useCategoryOptions.js";
 import { api } from "../../services/api.js";
 import { ACCEPTED_IMAGE_TYPES, prepareProductImage } from "../../utils/productImageUpload.js";
 
 export default function ProductModal({ product, saving, onClose, onSave }) {
+  const brandOptions = useBrandOptions();
+  const fetchedCategoryOptions = useCategoryOptions();
   const [form, setForm] = useState(() => toForm(product));
   const [errors, setErrors] = useState({});
   const [uploading, setUploading] = useState(false);
@@ -74,6 +78,12 @@ export default function ProductModal({ product, saving, onClose, onSave }) {
     setUploading(false);
   }
 
+  // Sản phẩm cũ có thể mang danh mục chưa nằm trong danh mục quản lý: vẫn hiện để Admin thấy đúng giá trị.
+  const categoryOptions =
+    form.category && !fetchedCategoryOptions.some((option) => option.value === form.category)
+      ? [...fetchedCategoryOptions, { value: form.category, label: form.category }]
+      : fetchedCategoryOptions;
+
   function submit(event) {
     event.preventDefault();
     const nextErrors = {};
@@ -100,7 +110,8 @@ export default function ProductModal({ product, saving, onClose, onSave }) {
     const payload = {
       name: form.name.trim(),
       brand: form.brand,
-      category: "Smartphone",
+      // Chỉ gửi danh mục khi tạo mới hoặc khi Admin đổi; sản phẩm cũ giữ nguyên danh mục đang có.
+      ...(!product || form.category !== product.category ? { category: form.category } : {}),
       description: form.description.trim(),
       featured: form.featured,
       images: form.images.map((item) => item.trim()).filter(Boolean),
@@ -141,9 +152,17 @@ export default function ProductModal({ product, saving, onClose, onSave }) {
               label="Thương hiệu"
               required
               allowDeselect={false}
-              data={BRAND_OPTIONS}
+              data={brandOptions}
               value={form.brand}
               onChange={(value) => setField("brand", value)}
+            />
+            <Select
+              label="Danh mục"
+              required
+              allowDeselect={false}
+              data={categoryOptions}
+              value={form.category}
+              onChange={(value) => setField("category", value)}
             />
           </SimpleGrid>
           <Textarea

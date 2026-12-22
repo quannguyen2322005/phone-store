@@ -223,8 +223,14 @@ async function listMyOrders(userId, query = {}) {
       .lean(),
     Order.countDocuments(filter),
   ]);
+  // Số tiền đã ghi nhận của từng đơn, để khách thấy đơn thanh toán một phần.
+  const paidRows = await Payment.aggregate([
+    { $match: { order: { $in: orders.map((order) => order._id) } } },
+    { $group: { _id: "$order", paid: { $sum: "$amount" } } },
+  ]);
+  const paidByOrder = new Map(paidRows.map((row) => [String(row._id), row.paid]));
   return {
-    orders: orders.map(toMyOrder),
+    orders: orders.map((order) => ({ ...toMyOrder(order), paidAmount: paidByOrder.get(String(order._id)) || 0 })),
     pagination: { page, limit, total, pages: Math.ceil(total / limit) },
   };
 }

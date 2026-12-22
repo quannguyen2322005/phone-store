@@ -1,0 +1,76 @@
+/* Trang Giới thiệu (AboutPage). Import sau cùng để ghi đè các class about cũ trong base.css. */
+.about-page .about-main { width: min(1200px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 56px; }
+.about-page .about-eyebrow { display: inline-block; margin-bottom: 12px; color: var(--price, #d70018); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+
+/* Hero: chữ bên trái, bộ ảnh sản phẩm bên phải. */
+.about-page .about-hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: 40px; margin-bottom: 28px; padding: clamp(24px, 4vw, 52px); border-radius: 24px; background: radial-gradient(120% 120% at 100% 0%, #f1f3f6 0%, #ffffff 60%); border: 1px solid var(--line, #e5e5e5); overflow: hidden; }
+.about-page .about-hero h1 { margin: 0 0 16px; color: var(--ink, #111); font-family: var(--font-display, inherit); font-size: clamp(30px, 3.4vw, 52px); line-height: 1.08; letter-spacing: -.035em; }
+.about-page .about-hero p { margin: 0; color: var(--ink-soft, #4a4f57); font-size: 16px; line-height: 1.75; max-width: 540px; }
+.about-page .about-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 28px; }
+.about-page .about-link { color: var(--ink, #111); font-weight: 600; text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 2px; }
+.about-page .about-link:hover { color: var(--price, #d70018); }
+
+.about-page .about-collage { position: relative; min-height: 380px; }
+.about-page .about-shot { position: absolute; margin: 0; border-radius: 20px; background: #fff; box-shadow: 0 18px 40px rgba(15, 23, 42, .14); overflow: hidden; }
+.about-page .about-shot img { display: block; width: 100%; height: 100%; object-fit: contain; padding: 14px; }
+.about-page .about-shot.is-main { right: 0; bottom: 0; width: 62%; aspect-ratio: 1; z-index: 2; }
+.about-page .about-shot.is-top { top: 0; left: 4%; width: 46%; aspect-ratio: 1; z-index: 1; transform: rotate(-4deg); }
+.about-page .about-shot.is-bottom { top: 36%; left: 0; width: 38%; aspect-ratio: 1; z-index: 3; transform: rotate(3deg); }
+
+/* Dải hãng. */
+.about-page .about-brands { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-bottom: 56px; padding: 18px 22px; border: 1px solid var(--line, #e5e5e5); border-radius: 16px; }
+.about-page .about-brands > span { color: var(--ink-soft, #4a4f57); font-size: 13px; font-weight: 600; }
+.about-page .about-brands ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.about-page .about-brands a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border: 1px solid var(--line, #e5e5e5); border-radius: 999px; color: var(--ink, #111); font-size: 13px; text-decoration: none; background: #fff; transition: border-color .15s ease, background .15s ease; }
+.about-page .about-brands a:hover { border-color: var(--ink, #111); background: #f6f7f9; }
+
+/* Các phần chung. */
+.about-page .about-section { margin-bottom: 64px; }
+.about-page .about-section-head { max-width: 640px; margin-bottom: 28px; }
+.about-page .about-section-head h2 { margin: 0; color: var(--ink, #111); font-size: clamp(24px, 2.6vw, 36px); line-height: 1.15; letter-spacing: -.03em; }
+
+.about-page .about-values { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.about-page .about-value { padding: 26px 22px; border: 1px solid var(--line, #e5e5e5); border-radius: 18px; background: #fff; transition: transform .2s ease, box-shadow .2s ease; }
+.about-page .about-value:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(15, 23, 42, .08); }
+.about-page .about-value-icon { display: inline-grid; place-items: center; width: 44px; height: 44px; margin-bottom: 18px; border-radius: 12px; background: #f1f3f6; color: var(--ink, #111); }
+.about-page .about-value h3 { margin: 0 0 8px; font-size: 17px; }
+.about-page .about-value p { margin: 0; color: var(--ink-soft, #4a4f57); font-size: 14px; line-height: 1.7; }
+
+.about-page .about-steps-section { padding: 36px; border-radius: 24px; background: #0f172a; color: #fff; }
+.about-page .about-steps-section .about-eyebrow { color: #fca5a5; }
+.about-page .about-steps-section h2 { color: #fff; }
+.about-page .about-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.about-page .about-steps li { padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .18); }
+.about-page .about-step-number { display: inline-grid; place-items: center; width: 34px; height: 34px; margin-bottom: 14px; border-radius: 50%; background: #fff; color: #0f172a; font-weight: 700; font-size: 14px; }
+.about-page .about-steps h3 { margin: 0 0 8px; font-size: 17px; }
+.about-page .about-steps p { margin: 0; color: #c9d3e3; font-size: 14px; line-height: 1.7; }
+
+/* Liên hệ. */
+.about-page .about-contact { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px 40px; align-items: center; padding: clamp(24px, 4vw, 44px); border-radius: 24px; border: 1px solid var(--line, #e5e5e5); background: #fff; }
+.about-page .about-contact h2 { margin: 0 0 12px; color: var(--ink, #111); font-size: clamp(24px, 2.6vw, 34px); letter-spacing: -.03em; }
+.about-page .about-contact-copy p { margin: 0; color: var(--ink-soft, #4a4f57); line-height: 1.7; }
+.about-page .about-contact-info { display: grid; gap: 14px; margin: 0; }
+.about-page .about-contact-info div { padding: 14px 16px; border-radius: 12px; background: #f6f7f9; }
+.about-page .about-contact-info dt { margin-bottom: 4px; color: var(--ink-soft, #4a4f57); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.about-page .about-contact-info dd { margin: 0; color: var(--ink, #111); font-size: 15px; font-weight: 600; }
+.about-page .about-contact-info a { color: inherit; text-decoration: none; }
+.about-page .about-contact-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.about-page .about-contact-call { color: var(--ink, #111); font-weight: 600; text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 2px; }
+
+.about-page .about-map { grid-column: 1 / -1; height: 340px; overflow: hidden; border: 1px solid var(--line, #e5e5e5); border-radius: 16px; background: #f1f3f6; }
+.about-page .about-map iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+@media (max-width: 960px) {
+  .about-page .about-hero { grid-template-columns: 1fr; gap: 28px; }
+  .about-page .about-collage { min-height: 340px; }
+  .about-page .about-values, .about-page .about-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .about-page .about-contact { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .about-page .about-main { width: calc(100% - 24px); }
+  .about-page .about-values, .about-page .about-steps { grid-template-columns: 1fr; }
+  .about-page .about-steps-section { padding: 24px; }
+  .about-page .about-collage { min-height: 300px; }
+  .about-page .about-shot.is-main { width: 64%; }
+  .about-page .about-map { height: 260px; }
+}

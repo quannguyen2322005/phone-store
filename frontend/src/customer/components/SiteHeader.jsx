@@ -4,11 +4,13 @@ import { AnimatePresence, m } from "motion/react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useReducedMotion } from "../../hooks/useReducedMotion.js";
 import { getMotionVariants, MOTION_DURATION } from "../../lib/motion.js";
-import { BRANDS, STORE_CONTACT } from "../../utils/store.js";
+import { STORE_CONTACT } from "../../utils/store.js";
+import { useBrands } from "../../hooks/useBrands.js";
 import { CartIcon, HeartIcon, SearchIcon, UserIcon } from "./icons.jsx";
 import { useFavorites } from "../../hooks/useFavorites.js";
 
 export default function SiteHeader({ cartCount, onOpenCart, searchValue = "" }) {
+  const brands = useBrands();
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -126,7 +128,7 @@ export default function SiteHeader({ cartCount, onOpenCart, searchValue = "" }) 
           <div className="header-sub">
             <nav className="brand-nav" aria-label="Chọn thương hiệu">
               <a href="/#products">Tất cả điện thoại</a>
-              {BRANDS.map(([brand, label]) => (
+              {brands.map(([brand, label]) => (
                 <a key={brand} href={`/?brand=${brand}#products`}>
                   {brand === "APPLE" ? "iPhone" : label.replace(" / iPhone", "")}
                 </a>

@@ -41,7 +41,8 @@ async function assertCategoryExists(name) {
 }
 
 async function listBrands() {
-  const brands = await Brand.find({ active: true }).sort({ label: 1 }).lean();
+  // Giữ thứ tự tạo (thứ tự seed: Apple, Samsung, ...) để menu và bộ lọc không đổi vị trí.
+  const brands = await Brand.find({ active: true }).sort({ createdAt: 1 }).lean();
   return brands.map(({ code, label }) => ({ code, label }));
 }
 
