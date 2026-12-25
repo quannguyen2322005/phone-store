@@ -9,8 +9,17 @@ const WELCOME = {
   text: "Chào bạn, mình là trợ lý của QN-Mobiles. Bạn cần hỏi gì ạ?",
 };
 const ERROR_TEXT = "Không gửi được tin nhắn. Vui lòng thử lại sau.";
+const HISTORY_LIMIT = 10;
 
-// Khung chat hỗ trợ khách: câu trả lời theo luật ở máy chủ, có gợi ý sản phẩm và liên kết.
+// Lịch sử gửi kèm để trợ lý hiểu ngữ cảnh; bỏ lời chào mặc định và thông báo lỗi.
+function toHistory(messages) {
+  return messages
+    .filter((message) => message !== WELCOME && !message.failed)
+    .slice(-HISTORY_LIMIT)
+    .map((message) => ({ role: message.role === "user" ? "user" : "assistant", text: message.text }));
+}
+
+// Khung chat hỗ trợ khách: máy chủ trả lời (Gemini hoặc theo luật), có gợi ý sản phẩm và liên kết.
 export default function ChatWidget() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([WELCOME]);
@@ -27,15 +36,16 @@ export default function ChatWidget() {
     if (!message || sending) return;
     setInput("");
     setSending(true);
+    const history = toHistory(messages);
     setMessages((list) => [...list, { role: "user", text: message }]);
     try {
-      const result = await api.sendChatMessage(message);
+      const result = await api.sendChatMessage(message, history);
       setMessages((list) => [
         ...list,
         { role: "bot", text: result.reply, products: result.products || [], links: result.links || [] },
       ]);
     } catch {
-      setMessages((list) => [...list, { role: "bot", text: ERROR_TEXT, products: [], links: [] }]);
+      setMessages((list) => [...list, { role: "bot", text: ERROR_TEXT, products: [], links: [], failed: true }]);
     } finally {
       setSending(false);
     }
@@ -127,7 +137,15 @@ export default function ChatWidget() {
           "×"
         ) : (
           <>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              aria-hidden="true"
+            >
               <path d="M4 5h16v11H8l-4 4V5z" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span className="chat-launcher-label">Chat</span>

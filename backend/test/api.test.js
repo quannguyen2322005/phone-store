@@ -58,6 +58,8 @@ before(async () => {
   process.env.MONGODB_URI = testDatabaseUri(configuredUri);
   process.env.JWT_SECRET ||= crypto.randomBytes(32).toString("hex");
   process.env.ORDER_RATE_LIMIT ||= "200";
+  // Test không bao giờ gọi Gemini thật.
+  process.env.CHAT_AI_ENABLED = "false";
 
   app = require("../server");
   const connectDatabase = require("../src/config/db");
@@ -989,5 +991,8 @@ test("Admin xem danh sách tài khoản nhân viên, khách không xem được"
   assert.equal(found.email, staffUser.email);
   // Danh sách chỉ gồm nhân viên, không gồm khách hàng hay Admin.
   assert.ok(list.data.staff.every((item) => item.email !== customerEmail && item.email !== adminEmail));
-  assert.equal(list.data.staff.some((item) => item.password), false);
+  assert.equal(
+    list.data.staff.some((item) => item.password),
+    false,
+  );
 });

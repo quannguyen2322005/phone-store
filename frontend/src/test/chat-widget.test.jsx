@@ -37,7 +37,7 @@ describe("ChatWidget", () => {
     expect(screen.getByRole("dialog", { name: "Chat hỗ trợ QN-Mobiles" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Tư vấn chọn máy" }));
-    await waitFor(() => expect(api.sendChatMessage).toHaveBeenCalledWith("Tư vấn chọn máy"));
+    await waitFor(() => expect(api.sendChatMessage).toHaveBeenCalledWith("Tư vấn chọn máy", []));
     expect(await screen.findByText("iPhone kiểm thử")).toBeTruthy();
     expect(screen.getByRole("link", { name: /iPhone kiểm thử/ }).getAttribute("href")).toBe("/product/p1");
   });
@@ -51,6 +51,6 @@ describe("ChatWidget", () => {
     fireEvent.click(screen.getByRole("button", { name: "Gửi" }));
 
     expect(await screen.findByText("Không gửi được tin nhắn. Vui lòng thử lại sau.")).toBeTruthy();
-    expect(api.sendChatMessage).toHaveBeenCalledWith("giao hàng thế nào");
+    expect(api.sendChatMessage).toHaveBeenCalledWith("giao hàng thế nào", []);
   });
 });

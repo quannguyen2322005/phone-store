@@ -1,8 +1,10 @@
 const Brand = require("../models/Brand");
 const Product = require("../models/Product");
 const { httpError } = require("../utils/httpError");
+const { aiReply } = require("./chatAiService");
 
-// Chatbot theo luật: không gọi dịch vụ AI bên ngoài. Trả lời câu hỏi thường gặp và tìm sản phẩm trong catalog.
+// Chatbot: dùng Gemini khi CHAT_AI_ENABLED=true (xem chatAiService); nếu không, hoặc khi Gemini lỗi,
+// trả lời theo luật: câu hỏi thường gặp và tìm sản phẩm trong catalog.
 // Thông tin liên hệ giữ đồng bộ với frontend/src/utils/store.js.
 const STORE = {
   hotline: "0969 733 146",
@@ -80,8 +82,7 @@ const INTENTS = [
   {
     id: "contact",
     keywords: ["dia chi", "o dau", "hotline", "lien he", "so dien thoai", "gio mo cua", "gio lam viec", "mo cua"],
-    reply:
-      "Bạn có thể gọi hotline " + STORE.hotline + " (" + STORE.hours + ") hoặc nhắn tin qua Zalo của cửa hàng.",
+    reply: "Bạn có thể gọi hotline " + STORE.hotline + " (" + STORE.hours + ") hoặc nhắn tin qua Zalo của cửa hàng.",
     links: [{ label: "Giới thiệu cửa hàng", to: "/about" }],
   },
   {
@@ -199,13 +200,25 @@ function hasProductIntent(normalized) {
 const FALLBACK_REPLY =
   "Mình chưa hiểu câu hỏi này. Bạn có thể hỏi về giao hàng, thanh toán, đổi trả, bảo hành, hoặc nhập tên điện thoại bạn quan tâm (ví dụ: iPhone, Samsung dưới 10 triệu).";
 
-async function reply(message) {
+// Chính sách gửi cho Gemini lấy từ chính các câu trả lời theo luật, để hai chế độ nói cùng một nội dung.
+const POLICIES = [
+  `Hotline: ${STORE.hotline}. Giờ làm việc: ${STORE.hours}. Có Zalo của cửa hàng.`,
+  ...INTENTS.filter((intent) => !["thanks", "greeting"].includes(intent.id)).map((intent) => `- ${intent.reply}`),
+].join("\n");
+
+async function reply(message, history) {
   const text = typeof message === "string" ? message.trim() : "";
   if (!text) throw httpError(400, "Vui lòng nhập tin nhắn.");
   if (text.length > MAX_MESSAGE_LENGTH) throw httpError(400, `Tin nhắn tối đa ${MAX_MESSAGE_LENGTH} ký tự.`);
 
   const normalized = normalize(text);
   const intent = matchIntent(normalized);
+
+  const ai = await aiReply({ text, history, policies: POLICIES });
+  if (ai) {
+    // Giữ các liên kết hữu ích (tra cứu đơn, đơn của tôi...) khi câu hỏi khớp nhóm có liên kết.
+    return { ...ai, links: intent?.links || [] };
+  }
 
   // Câu hỏi về sản phẩm (có từ khóa sản phẩm, hãng hoặc ngân sách) được ưu tiên hơn các câu chung chung.
   if (!intent || (hasProductIntent(normalized) && intent.id !== "order" && intent.id !== "cancel")) {

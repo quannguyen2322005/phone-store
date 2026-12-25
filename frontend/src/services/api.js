@@ -108,8 +108,8 @@ export const api = {
   deleteAdminReview(id) {
     return request(`/admin/reviews/${encodeURIComponent(id)}`, { method: "DELETE" });
   },
-  sendChatMessage(message) {
-    return request("/chat", { method: "POST", body: JSON.stringify({ message }) });
+  sendChatMessage(message, history = []) {
+    return request("/chat", { method: "POST", body: JSON.stringify({ message, history }) });
   },
   getProductReviews(id, params) {
     return request(`/products/${encodeURIComponent(id)}/reviews${queryString(params)}`);
